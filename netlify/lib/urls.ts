@@ -23,7 +23,6 @@ export const URLS: Record<string, string> = {
   admin_users_add: '/admin/users/add',
   admin_users_edit: '/admin/users/edit/:uid',
   admin_users_delete: '/admin/users/delete/:uid',
-  admin_import: '/admin/import',
 };
 
 export function urlFor(endpoint: string, params: Record<string, unknown> = {}): string {

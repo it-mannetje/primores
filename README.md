@@ -38,9 +38,9 @@ Zet `MAIL_DEBUG` **niet** in productie.
 1. Download van PythonAnywhere `primores.db` en de map `static/uploads/` (Files-tab, of `zip -r uploads.zip static/uploads`).
 2. Exporteer: `node scripts/export-sqlite.mjs pad/naar/primores.db` → `legacy-export/export.json` + `photos.txt`.
 3. Deploy de site (zie hieronder) en log in als admin op de nieuwe site.
-4. Ga naar `/admin/import` en upload `export.json` (herhalen is veilig).
+4. (Alleen in de commit vóór de opruiming:) importeer `export.json` via `/admin/import`.
 5. Upload de foto's: `npx netlify link` en dan `node scripts/upload-photos.mjs pad/naar/uploads`.
-6. Controleer de site. Verwijder daarna `netlify/lib/import.ts` en de twee `admin_import`-routes in `netlify/lib/app.ts` en `urls.ts`.
+6. Controleer de site. De importpagina is na de migratie verwijderd (zie git-history: `netlify/lib/import.ts`).
 
 `legacy-export/` staat in `.gitignore`: de repository is publiek, commit nooit de export (e-mailadressen!).
 

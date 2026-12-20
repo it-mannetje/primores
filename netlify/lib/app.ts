@@ -8,7 +8,6 @@ import { contentTypeFor, deletePhoto, photoStore, saveEventPhoto, saveProfilePho
 import { render } from './render.ts';
 import { RequestState } from './session.ts';
 import { URLS, urlFor } from './urls.ts';
-import { importForm, importPage } from './import.ts';
 
 // ── Request context ──────────────────────────────────────────────
 
@@ -438,9 +437,5 @@ route('POST', 'admin_users_delete', 'admin', async (rc) => {
   return toAdmin('users');
 });
 
-// ── One-time import of the old PythonAnywhere data (admin only) ──
-
-route('GET', 'admin_import', 'admin', async () => importPage());
-route('POST', 'admin_import', 'admin', async (rc) => importForm(await formOf(rc)));
 
 void MEMBERS;
