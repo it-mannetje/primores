@@ -392,12 +392,14 @@
 
     updateAvatarStates();
     render();
+    focusOnVisible(true);
   });
 
   document.getElementById('filterReset')?.addEventListener('click', () => {
     visiblePersons = new Set(['all']);
     updateAvatarStates();
     render();
+    focusOnVisible(true);
   });
   updateAvatarStates();
 
@@ -409,6 +411,21 @@
   }
 
 
+
+  // Bring the shown events into view: centre them when they fit on screen, otherwise start at the earliest one.
+  function focusOnVisible(smooth) {
+    const shown = allEvents.filter(e => e.is_primores
+      ? (visiblePersons.has('all') || visiblePersons.has('primores'))
+      : (visiblePersons.has('all') || visiblePersons.has(e.person_name)));
+    if (!shown.length) return;
+    const xs = shown.map(e => dateToX(e.date_year, e.date_month, e.date_day));
+    const minX = Math.min(...xs), maxX = Math.max(...xs);
+    const view = tlScroll.clientWidth;
+    const left = (maxX - minX) < view - 240
+      ? (minX + maxX) / 2 - view / 2     // fits: centre the group
+      : minX - 120;                       // too wide: start at the earliest event
+    tlScroll.scrollTo({ left: Math.max(0, left), behavior: smooth ? 'smooth' : 'auto' });
+  }
 
   // ── Load & init ───────────────────────────────────────
 
@@ -429,11 +446,9 @@
         }
       });
       render();
-      // Scroll to show earliest event or ~1990
-      const minYear = allEvents.length
-        ? Math.min(...allEvents.map(e => e.date_year))
-        : 1990;
-      scrollToYear(Math.max(minYear - 2, START_YEAR));
+      // Start on the shown events (all of them, or the people in ?persoon=)
+      if (allEvents.length) focusOnVisible(false);
+      else scrollToYear(1990);
     })
     .catch(err => {
       console.error('Kon evenementen niet laden:', err);
