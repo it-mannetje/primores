@@ -43,7 +43,7 @@
       {% set m = member_by_name(e.person_name) %}
       <div class="admin-card" style="--mc: {{ m.color if m else '#888' }}">
         <div class="admin-card-head">
-          <span class="admin-card-person">{{ e.person_name }}</span>
+          <span class="admin-card-person">{{ e.person_name or "Primores" }}</span>
           <span class="admin-card-date">ingezonden {{ e.submitted_at }}</span>
         </div>
         <div class="admin-card-date-ev">

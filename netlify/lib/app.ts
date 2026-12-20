@@ -82,7 +82,7 @@ async function extraPhotos(where: 'visible' | 'all' | number): Promise<Record<nu
       : typeof where === 'number'
         ? await db.sql`SELECT event_id, filename FROM event_photos WHERE event_id = ${where} ORDER BY position, id`
         : await db.sql`SELECT p.event_id, p.filename FROM event_photos p JOIN events e ON e.id = p.event_id
-            WHERE (e.approved AND NOT e.is_primores) OR e.is_primores ORDER BY p.event_id, p.position, p.id`
+            WHERE e.approved ORDER BY p.event_id, p.position, p.id`
   ) as { event_id: number; filename: string }[];
   const out: Record<number, string[]> = {};
   for (const r of rows) (out[r.event_id] ??= []).push(r.filename);
@@ -259,7 +259,7 @@ async function handleRequest(req: Request, nf: Context): Promise<Response> {
 
 route('GET', 'index', 'public', async (rc) => {
   const rows = (await db.sql`SELECT id, person_name, date_year, date_month, date_day, title, photo_filename
-    FROM events WHERE (approved AND NOT is_primores) OR is_primores`) as HighlightRow[];
+    FROM events WHERE approved`) as HighlightRow[];
   const today = todayInAmsterdam();
   const picked = pickHighlights(rows, today);
   const decorate = (list: typeof picked.onThisDay) =>
@@ -289,8 +289,8 @@ route('GET', 'overzicht', 'public', async (rc) => {
   const decadeEnd = flt.decade !== null ? flt.decade + 10 : null;
   // Optional filters are passed as NULL when unset, so one query covers every combination.
   const filtered = await db.sql`SELECT * FROM events
-    WHERE ((${flt.persoon}::text = 'all' AND ((approved AND NOT is_primores) OR is_primores))
-        OR (${flt.persoon}::text = 'primores' AND is_primores)
+    WHERE ((${flt.persoon}::text = 'all' AND approved)
+        OR (${flt.persoon}::text = 'primores' AND is_primores AND approved)
         OR (${flt.persoon}::text NOT IN ('all', 'primores') AND approved AND NOT is_primores AND person_name = ${flt.persoon}::text))
       AND (${pattern}::text IS NULL OR title ILIKE ${pattern}::text OR description ILIKE ${pattern}::text
            OR location_name ILIKE ${pattern}::text OR person_name ILIKE ${pattern}::text)
@@ -298,7 +298,7 @@ route('GET', 'overzicht', 'public', async (rc) => {
       AND (${flt.decade}::int IS NULL OR (date_year >= ${flt.decade}::int AND date_year < ${decadeEnd}::int))
     ORDER BY date_year, COALESCE(date_month,6), COALESCE(date_day,15), id`;
   const yearRows = (await db.sql`SELECT DISTINCT date_year FROM events
-    WHERE (approved AND NOT is_primores) OR is_primores ORDER BY date_year`) as { date_year: number }[];
+    WHERE approved ORDER BY date_year`) as { date_year: number }[];
   const years = yearRows.map((r) => r.date_year);
   return page(rc, 'overzicht.html', {
     events: normEvents(filtered),
@@ -321,12 +321,12 @@ route('GET', 'galerij', 'public', async (rc) => {
     SELECT * FROM (
       SELECT id AS event_id, title, person_name, is_primores, date_year, date_month, date_day,
              photo_filename AS filename, 0 AS pos, 0 AS photo_id
-        FROM events WHERE photo_filename IS NOT NULL AND ((approved AND NOT is_primores) OR is_primores)
+        FROM events WHERE photo_filename IS NOT NULL AND approved
       UNION ALL
       SELECT e.id, e.title, e.person_name, e.is_primores, e.date_year, e.date_month, e.date_day,
              p.filename, p.position, p.id
         FROM event_photos p JOIN events e ON e.id = p.event_id
-       WHERE (e.approved AND NOT e.is_primores) OR e.is_primores
+       WHERE e.approved
     ) all_photos
     WHERE ${persoon}::text = 'all'
        OR (${persoon}::text = 'primores' AND is_primores)
@@ -349,7 +349,7 @@ route('GET', 'api_events', 'public', async () => {
   const avatars = await memberPhotos();
   const extras = await extraPhotos('visible');
   const rows = normEvents(
-    await db.sql`SELECT * FROM events WHERE (approved AND NOT is_primores) OR is_primores
+    await db.sql`SELECT * FROM events WHERE approved
       ORDER BY date_year, COALESCE(date_month,0), COALESCE(date_day,0)`,
   );
   const result = rows.map((e) => {
@@ -396,12 +396,11 @@ route('POST', 'submit_primores', 'public', async (rc) => {
     errors.forEach((e) => rc.state.flash(e, 'error'));
     return page(rc, 'submit.html', { member: PRIMORES_MEMBER });
   }
-  const { id, photos } = await createEvent(rc, f, null, form.getAll('photo'), true);
+  const { id, photos } = await createEvent(rc, f, null, form.getAll('photo'), false);
   await audit(rc, 'event.submit', 'event', id, `Primores-evenement ingezonden: "${f.title}" (${dateText(f.date_year, f.date_month, f.date_day)})`, {
     photos: photos.length,
   });
-  await invalidateEvents();
-  rc.state.flash('Primores evenement toegevoegd!');
+  rc.state.flash('Bedankt! Je bijdrage is ontvangen en verschijnt na goedkeuring op de tijdlijn.');
   return redirect(urlFor('submit_primores'));
 });
 
@@ -513,10 +512,10 @@ route('GET', 'admin_logout', 'public', async (rc) => {
 route('GET', 'admin', 'login', async (rc) => {
   const user = rc.user!;
   const pending = normEvents(
-    await db.sql`SELECT * FROM events WHERE NOT approved AND NOT is_primores ORDER BY submitted_at DESC`,
+    await db.sql`SELECT * FROM events WHERE NOT approved ORDER BY submitted_at DESC`,
   );
   const primores = normEvents(
-    await db.sql`SELECT * FROM events WHERE is_primores
+    await db.sql`SELECT * FROM events WHERE is_primores AND approved
       ORDER BY date_year, COALESCE(date_month,0), COALESCE(date_day,0)`,
   );
   const approved = normEvents(
