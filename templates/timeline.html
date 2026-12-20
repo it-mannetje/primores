@@ -49,16 +49,16 @@
 
   <!-- Avatar filter bar -->
   <div class="tl-avatar-bar" id="avatarFilter">
-    <button class="avatar-chip avatar-chip--all active" data-person="all">
+    <button class="avatar-chip avatar-chip--all active" data-person="all" title="Toon iedereen">
       <div class="avatar-chip-img">alle</div>
       <span class="avatar-chip-name">Alle</span>
     </button>
-    <button class="avatar-chip avatar-chip--primores active" data-person="primores">
+    <button class="avatar-chip avatar-chip--primores active" data-person="primores" title="Toon alleen Primores">
       <div class="avatar-chip-img">P</div>
       <span class="avatar-chip-name">Primores</span>
     </button>
     {% for m in members %}
-    <button class="avatar-chip active" data-person="{{ m.name }}" style="--mc: {{ m.color }}">
+    <button class="avatar-chip active" data-person="{{ m.name }}" style="--mc: {{ m.color }}" title="Toon alleen {{ m.name }}">
       <div class="avatar-chip-img">
         {% if member_photos.get(m.name) %}
         <img src="{{ member_photos[m.name] }}" alt="{{ m.name }}">
@@ -69,6 +69,12 @@
       <span class="avatar-chip-name">{{ m.name }}</span>
     </button>
     {% endfor %}
+  </div>
+
+  <div class="tl-filter-status" id="filterStatus" hidden>
+    Alleen: <strong class="filter-status-names"></strong>
+    <span class="filter-status-hint">· klik op meer personen om te vergelijken</span>
+    <button type="button" class="filter-status-reset" id="filterReset">✕ Toon iedereen</button>
   </div>
 
   <!-- Mini-map scrubber for quick era navigation -->

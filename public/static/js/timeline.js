@@ -20,7 +20,13 @@
 
   let pxPerYear = 110;
   let allEvents = [];
-  let visiblePersons = new Set(['all']);
+  // Which people are shown. 'all' = everyone. Shareable via ?persoon=Eric,Paul (use "primores" for the general lane).
+  const KNOWN_PERSONS = new Set([...MEMBERS.map(m => m.name), 'primores']);
+  let visiblePersons = (() => {
+    const wanted = (new URLSearchParams(location.search).get('persoon') || '')
+      .split(',').map(s => s.trim()).filter(s => KNOWN_PERSONS.has(s));
+    return wanted.length ? new Set(wanted) : new Set(['all']);
+  })();
   let membersWithEvents = new Set();
 
   // ── DOM refs ──────────────────────────────────────────
@@ -349,7 +355,23 @@
       const active = visiblePersons.has('all') || visiblePersons.has(person);
       chip.classList.toggle('active',   active);
       chip.classList.toggle('inactive', !active);
+      chip.setAttribute('aria-pressed', String(active));
     });
+
+    // Status line + shareable URL
+    const status = document.getElementById('filterStatus');
+    const all = visiblePersons.has('all');
+    if (status) {
+      status.hidden = all;
+      if (!all) {
+        const names = [...visiblePersons].map(p => p === 'primores' ? 'Primores' : p);
+        status.querySelector('.filter-status-names').textContent = names.join(', ');
+      }
+    }
+    const url = new URL(location.href);
+    if (all) url.searchParams.delete('persoon');
+    else url.searchParams.set('persoon', [...visiblePersons].join(','));
+    history.replaceState(null, '', url);
   }
 
   document.getElementById('avatarFilter').addEventListener('click', e => {
@@ -357,23 +379,27 @@
     if (!chip) return;
     const person = chip.dataset.person;
 
+    // Click = show only this person. Click more people to compare them; click a shown person to drop them.
     if (person === 'all') {
       visiblePersons = new Set(['all']);
+    } else if (visiblePersons.has('all')) {
+      visiblePersons = new Set([person]);
     } else {
-      if (visiblePersons.has('all')) {
-        // First individual toggle: make explicit set of everyone, then remove clicked
-        visiblePersons = new Set([...MEMBERS.map(m => m.name), 'primores']);
-        visiblePersons.delete(person);
-      } else {
-        if (visiblePersons.has(person)) visiblePersons.delete(person);
-        else visiblePersons.add(person);
-        if (visiblePersons.size === 0) visiblePersons = new Set(['all']);
-      }
+      if (visiblePersons.has(person)) visiblePersons.delete(person);
+      else visiblePersons.add(person);
+      if (visiblePersons.size === 0) visiblePersons = new Set(['all']);
     }
 
     updateAvatarStates();
     render();
   });
+
+  document.getElementById('filterReset')?.addEventListener('click', () => {
+    visiblePersons = new Set(['all']);
+    updateAvatarStates();
+    render();
+  });
+  updateAvatarStates();
 
   // ── Scroll to current era ─────────────────────────────
 

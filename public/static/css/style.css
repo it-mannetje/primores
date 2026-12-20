@@ -1733,3 +1733,11 @@ form-group legend {
 .admin-count { color: var(--text-mid); font-size: .85rem; }
 .admin-no-match { color: var(--text-mid); text-align: center; padding: 1.5rem 0; }
 .admin-card[hidden] { display: none; }
+
+/* Tijdlijn: filterstatus */
+.tl-filter-status { display: flex; flex-wrap: wrap; gap: .4rem .6rem; align-items: center; padding: .35rem 1rem; background: var(--gold-pale); border-bottom: 1px solid var(--border); font-size: .85rem; color: var(--text-mid); }
+.filter-status-hint { color: var(--text-light); }
+.filter-status-reset { margin-left: auto; background: none; border: 0; color: var(--navy); font: inherit; cursor: pointer; }
+.filter-status-reset:hover { text-decoration: underline; }
+.tl-filter-status[hidden] { display: none; }
+@media (max-width: 700px) { .filter-status-hint { display: none; } }
