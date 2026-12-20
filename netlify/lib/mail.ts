@@ -50,7 +50,8 @@ export async function sendMagicLink(to: string, magicUrl: string): Promise<boole
 </div>`;
 
   try {
-    await transport.sendMail({ from, to, subject: 'Inloglink Canon Primores', text, html });
+    const info = await transport.sendMail({ from, to, subject: 'Inloglink Canon Primores', text, html });
+    console.log(`Magic link mail to ${to}: accepted=${JSON.stringify(info.accepted)} rejected=${JSON.stringify(info.rejected)} response=${info.response}`);
     return true;
   } catch (err) {
     console.error(`Failed to send magic link to ${to}:`, err);
