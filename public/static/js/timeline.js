@@ -194,21 +194,21 @@
     const top  = ev._row * ROW_H + 8;
     const card = document.createElement('div');
     card.className = isPrimores ? 'tl-event tl-event--primores' : 'tl-event';
-    card.style.cssText = `left:${ev._x}px; top:${top}px; --mc:${ev.color}`;
+    card.style.cssText = `left:${ev._x}px; top:${top}px; --mc:${safeColor(ev.color)}`;
     card.setAttribute('tabindex', '0');
     card.setAttribute('role', 'button');
     card.setAttribute('aria-label', ev.title);
 
     const dateStr = formatShortDate(ev.date_year, ev.date_month, ev.date_day);
     const avatarInner = ev.avatar_url
-      ? `<img src="${ev.avatar_url}" alt="${ev.person_name}">`
-      : ev.person_name[0];
+      ? `<img src="${esc(ev.avatar_url)}" alt="${esc(ev.person_name)}">`
+      : esc(ev.person_name[0]);
 
     card.innerHTML = `
-      <div class="tl-corner-avatar" style="--mc:${ev.color}">${avatarInner}</div>
-      <div class="tl-event-date">${dateStr}</div>
-      ${ev.photo_url ? `<img class="tl-event-img" src="${ev.photo_url}" alt="" loading="lazy">` : ''}
-      <div class="tl-event-title">${ev.title}</div>
+      <div class="tl-corner-avatar" style="--mc:${safeColor(ev.color)}">${avatarInner}</div>
+      <div class="tl-event-date">${esc(dateStr)}</div>
+      ${ev.photo_url ? `<img class="tl-event-img" src="${esc(ev.photo_url)}" alt="" loading="lazy">` : ''}
+      <div class="tl-event-title">${esc(ev.title)}</div>
     `;
 
     card.addEventListener('click',  () => openModal(ev));
@@ -221,12 +221,12 @@
   function openModal(ev) {
     const dateStr = formatDate(ev.date_year, ev.date_month, ev.date_day);
     modalContent.innerHTML = `
-      <div class="modal-person" style="color:${ev.color}">${ev.person_name}</div>
-      <h2 class="modal-title">${ev.title}</h2>
-      <div class="modal-date">${ev.location_name ? `📍 ${ev.location_name} &nbsp;·&nbsp; ` : ''}${dateStr}</div>
-      ${ev.photo_url ? `<img class="modal-photo" src="${ev.photo_url}" alt="${ev.title}">` : ''}
-      ${ev.description ? `<p class="modal-desc">${ev.description.replace(/\n/g,'<br>')}</p>` : ''}
-      ${ev.url ? `<a class="modal-url" href="${ev.url}" target="_blank" rel="noopener noreferrer">🔗 Meer informatie</a>` : ''}
+      <div class="modal-person" style="color:${safeColor(ev.color)}">${esc(ev.person_name)}</div>
+      <h2 class="modal-title">${esc(ev.title)}</h2>
+      <div class="modal-date">${ev.location_name ? `📍 ${esc(ev.location_name)} &nbsp;·&nbsp; ` : ''}${esc(dateStr)}</div>
+      ${ev.photo_url ? `<img class="modal-photo" src="${esc(ev.photo_url)}" alt="${esc(ev.title)}">` : ''}
+      ${ev.description ? `<p class="modal-desc">${escMultiline(ev.description)}</p>` : ''}
+      ${safeUrl(ev.url) ? `<a class="modal-url" href="${esc(safeUrl(ev.url))}" target="_blank" rel="noopener noreferrer">🔗 Meer informatie</a>` : ''}
     `;
     modal.hidden = false;
     document.getElementById('modalClose').focus();

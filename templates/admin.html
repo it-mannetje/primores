@@ -427,7 +427,7 @@
               {% if u.id != current_user.id %}
               <form method="POST" action="{{ url_for('admin_users_delete', uid=u.id) }}"
                     style="display:inline"
-                    onsubmit="return confirm('Gebruiker {{ u.email }} verwijderen?')">
+                    data-email="{{ u.email }}" onsubmit="return confirm('Gebruiker ' + this.dataset.email + ' verwijderen?')">
                 <button class="btn-reject btn--small">✕</button>
               </form>
               {% endif %}

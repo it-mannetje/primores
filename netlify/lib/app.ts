@@ -107,7 +107,23 @@ async function guard(rc: Rc, level: Level): Promise<Response | null> {
   return null;
 }
 
+/** Defensive headers on every dynamic response (static files are served by Netlify directly). */
+function withSecurityHeaders(res: Response): Response {
+  res.headers.set('X-Content-Type-Options', 'nosniff');
+  res.headers.set('X-Frame-Options', 'DENY');
+  res.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.headers.set(
+    'Content-Security-Policy',
+    "object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'",
+  );
+  return res;
+}
+
 export async function handle(req: Request, nf: Context): Promise<Response> {
+  return withSecurityHeaders(await handleRequest(req, nf));
+}
+
+async function handleRequest(req: Request, nf: Context): Promise<Response> {
   const url = new URL(req.url);
   const state = new RequestState(req, url.protocol === 'https:');
   try {

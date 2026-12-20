@@ -247,13 +247,13 @@
       className: '',
       html: `<div style="
         width:32px; height:32px; border-radius:50%;
-        background:${color}; border:3px solid #fff;
+        background:${safeColor(color)}; border:3px solid #fff;
         box-shadow:0 2px 6px rgba(0,0,0,.35);
         display:flex; align-items:center; justify-content:center;
         font-family:sans-serif; font-size:9px; font-weight:700;
         color:#fff; line-height:1; text-align:center;
         cursor:pointer;
-      ">${ev.date_year}</div>`,
+      ">${esc(ev.date_year)}</div>`,
       iconSize: [32, 32],
       iconAnchor: [16, 16],
       popupAnchor: [0, -18],
@@ -271,10 +271,10 @@
     li.className = 'kaart-item';
     li.dataset.idx = idx;
     li.innerHTML = `
-      <div class="kaart-item-dot" style="background:${color}"></div>
+      <div class="kaart-item-dot" style="background:${safeColor(color)}"></div>
       <div class="kaart-item-text">
-        <strong>${ev.title}</strong>
-        <span>${ev.location_name} · ${ev.date_year}</span>
+        <strong>${esc(ev.title)}</strong>
+        <span>${esc(ev.location_name)} · ${esc(ev.date_year)}</span>
       </div>`;
     li.addEventListener('click', () => selectItem(idx));
     return li;
@@ -333,12 +333,12 @@
     if (ev.date_day)   dateStr = ev.date_day + ' ' + dateStr;
     const personName = ev.person_name || 'Primores';
     modalContent.innerHTML = `
-      <div class="modal-person" style="color:${ev.color}">${personName}</div>
-      <h2 class="modal-title">${ev.title}</h2>
-      <div class="modal-date">${dateStr}</div>
-      ${ev.photo_url ? `<img class="modal-photo" src="${ev.photo_url}" alt="${ev.title}">` : ''}
-      ${ev.description ? `<p class="modal-desc">${ev.description.replace(/\n/g,'<br>')}</p>` : ''}
-      ${ev.url ? `<a class="modal-url" href="${ev.url}" target="_blank" rel="noopener noreferrer">🔗 Meer informatie</a>` : ''}
+      <div class="modal-person" style="color:${safeColor(ev.color)}">${esc(personName)}</div>
+      <h2 class="modal-title">${esc(ev.title)}</h2>
+      <div class="modal-date">${esc(dateStr)}</div>
+      ${ev.photo_url ? `<img class="modal-photo" src="${esc(ev.photo_url)}" alt="${esc(ev.title)}">` : ''}
+      ${ev.description ? `<p class="modal-desc">${escMultiline(ev.description)}</p>` : ''}
+      ${safeUrl(ev.url) ? `<a class="modal-url" href="${esc(safeUrl(ev.url))}" target="_blank" rel="noopener noreferrer">🔗 Meer informatie</a>` : ''}
     `;
     modal.hidden = false;
     modalClose.focus();
