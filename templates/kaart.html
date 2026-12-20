@@ -61,6 +61,17 @@
     color: #fff;
   }
 
+  .kaart-search {
+    width: 100%;
+    padding: .45rem .7rem;
+    margin-bottom: .4rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    font: inherit;
+    font-size: .85rem;
+  }
+  .kaart-count { font-size: .72rem; color: var(--text-light); margin-bottom: .4rem; min-height: 1em; }
+
   .kaart-list {
     overflow-y: auto;
     flex: 1;
@@ -207,6 +218,9 @@
   <aside class="kaart-sidebar">
     <div class="kaart-sidebar-head">
       <h2>Evenementen op de kaart</h2>
+      <input type="search" id="kaartSearch" class="kaart-search" maxlength="100"
+             placeholder="Zoek op titel, plaats, persoon of jaar…" aria-label="Zoeken op de kaart">
+      <div class="kaart-count" id="kaartCount" aria-live="polite"></div>
       <div class="kaart-filter">
         <button class="kaart-filter-btn active" data-filter="all">Alles</button>
         <button class="kaart-filter-btn" data-filter="primores">Primores</button>
@@ -241,6 +255,8 @@
   const list   = document.getElementById('kaartList');
   const markers = [];
   let   activeFilter = 'all';
+  const searchInput = document.getElementById('kaartSearch');
+  const countEl = document.getElementById('kaartCount');
   let   selectedIdx  = null;
 
   function makeMarker(ev, idx) {
@@ -299,16 +315,26 @@
     showModal(ev);
   }
 
-  function applyFilter(filter) {
-    activeFilter = filter;
+  function matchesQuery(ev, terms) {
+    if (!terms.length) return true;
+    const hay = [ev.title, ev.description, ev.location_name, ev.person_name || 'Primores', ev.date_year]
+      .join(' ').toLowerCase();
+    return terms.every(t => hay.includes(t));
+  }
+
+  function applyFilter(filter, refit) {
+    if (filter !== undefined) activeFilter = filter;
+    filter = activeFilter;
+    const terms = searchInput.value.toLowerCase().split(/\s+/).filter(Boolean);
     document.querySelectorAll('.kaart-filter-btn').forEach(b => {
       b.classList.toggle('active', b.dataset.filter === filter);
     });
     let count = 0;
     markers.forEach(({ marker, ev }, idx) => {
-      const show = filter === 'all'
+      const show = (filter === 'all'
         || (filter === 'primores' && ev.is_primores)
-        || (filter === 'members' && !ev.is_primores);
+        || (filter === 'members' && !ev.is_primores))
+        && matchesQuery(ev, terms);
       const li = list.querySelector(`[data-idx="${idx}"]`);
       if (show) {
         marker.addTo(map);
@@ -321,6 +347,15 @@
     });
     const noLoc = list.querySelector('.map-no-loc');
     if (noLoc) noLoc.style.display = count === 0 ? 'block' : 'none';
+    countEl.textContent = terms.length || filter !== 'all' ? count + ' van ' + markers.length : markers.length + ' op de kaart';
+
+    // Zoom the map to what is left, so a search result is never off-screen.
+    if (refit && count > 0) {
+      const shown = markers.filter(({ ev }, i) => list.querySelector(`[data-idx="${i}"]`).style.display !== 'none');
+      const b = L.featureGroup(shown.map(m => m.marker)).getBounds();
+      if (shown.length === 1) map.setView(shown[0].marker.getLatLng(), Math.max(map.getZoom(), 11), { animate: true });
+      else map.fitBounds(b.pad(0.15), { animate: true, maxZoom: 14 });
+    }
   }
 
   const modal      = document.getElementById('eventModal');
@@ -354,7 +389,7 @@
 
       const noLoc = document.createElement('div');
       noLoc.className = 'map-no-loc';
-      noLoc.textContent = 'Geen evenementen in deze categorie.';
+      noLoc.textContent = 'Geen evenementen gevonden.';
       list.appendChild(noLoc);
 
       located.forEach((ev, idx) => {
@@ -369,8 +404,14 @@
       map.fitBounds(group.getBounds().pad(0.15));
 
       document.querySelectorAll('.kaart-filter-btn').forEach(btn => {
-        btn.addEventListener('click', () => applyFilter(btn.dataset.filter));
+        btn.addEventListener('click', () => applyFilter(btn.dataset.filter, true));
       });
+      let t = null;
+      searchInput.addEventListener('input', () => {
+        clearTimeout(t);
+        t = setTimeout(() => applyFilter(undefined, true), 150);
+      });
+      applyFilter(undefined, false);
     });
 })();
 </script>
