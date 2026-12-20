@@ -6,7 +6,7 @@
   'use strict';
 
   // Range of the ruler; widened after loading so no event falls outside the canvas.
-  let START_YEAR     = 1975;
+  let START_YEAR     = 1965;
   let END_YEAR       = new Date().getFullYear() + 1;
   const CARD_W       = 152;
   const CARD_GAP     = 6;

@@ -22,7 +22,7 @@ export const MEMBERS = [
 export const memberByName = (name?: string | null) =>
   MEMBERS.find((m) => m.name === name) ?? null;
 
-export const MIN_YEAR = 1940;
+export const MIN_YEAR = 1965;
 /** Upcoming events are allowed a few years ahead; the timeline range follows the data. */
 export const maxYear = () => new Date().getFullYear() + 5;
 
