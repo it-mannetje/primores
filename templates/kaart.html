@@ -197,12 +197,13 @@
       min-height: calc(100vh - var(--header-h));
     }
     #map {
-      height: 55vmax;
-      min-height: 280px;
+      /* almost the whole screen; a strip of the search box stays visible below */
+      height: calc(100svh - var(--header-h) - 84px);
+      min-height: 440px;
     }
     .kaart-sidebar {
       width: 100%;
-      height: 45vmax;
+      height: auto;
       min-height: 220px;
       border-right: none;
       border-top: 2px solid var(--border);

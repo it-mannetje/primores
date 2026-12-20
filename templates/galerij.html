@@ -39,56 +39,20 @@
   {% endif %}
 </div>
 
-<!-- Lightbox -->
-<div class="modal-overlay" id="lightbox" hidden aria-modal="true" role="dialog" aria-label="Foto">
-  <div class="lightbox-box">
-    <button class="modal-close" id="lbClose" aria-label="Sluiten">✕</button>
-    <button class="lb-nav lb-prev" id="lbPrev" aria-label="Vorige foto">‹</button>
-    <img id="lbImg" class="lb-img" alt="">
-    <button class="lb-nav lb-next" id="lbNext" aria-label="Volgende foto">›</button>
-    <div class="lb-caption" id="lbCaption"></div>
-  </div>
-</div>
 {% endblock %}
 
 {% block scripts %}
 <script>
 const PHOTOS = {{ photos | tojson }};
-(function () {
-  const box = document.getElementById('lightbox');
-  const img = document.getElementById('lbImg');
-  const cap = document.getElementById('lbCaption');
-  let i = 0;
-
-  function show(n) {
-    if (!PHOTOS.length) return;
-    i = (n + PHOTOS.length) % PHOTOS.length;
-    const p = PHOTOS[i];
-    img.src = p.url;
-    img.alt = p.title;
-    cap.textContent = '';
-    const link = document.createElement('a');
-    link.href = '/overzicht?jaar=' + encodeURIComponent(p.year) + '#event-' + encodeURIComponent(p.event_id);
-    link.textContent = p.title;
-    cap.append(link, ' — ' + p.person + ', ' + p.year + '  (' + (i + 1) + '/' + PHOTOS.length + ')');
-  }
-  function open(n) { show(n); box.hidden = false; document.getElementById('lbClose').focus(); }
-  function close() { box.hidden = true; }
-
-  document.getElementById('galleryGrid')?.addEventListener('click', (e) => {
-    const tile = e.target.closest('.gallery-tile');
-    if (tile) open(Number(tile.dataset.index));
-  });
-  document.getElementById('lbClose').addEventListener('click', close);
-  document.getElementById('lbPrev').addEventListener('click', () => show(i - 1));
-  document.getElementById('lbNext').addEventListener('click', () => show(i + 1));
-  box.addEventListener('click', (e) => { if (e.target === box) close(); });
-  document.addEventListener('keydown', (e) => {
-    if (box.hidden) return;
-    if (e.key === 'Escape') close();
-    if (e.key === 'ArrowLeft') show(i - 1);
-    if (e.key === 'ArrowRight') show(i + 1);
-  });
-})();
+document.getElementById('galleryGrid')?.addEventListener('click', (e) => {
+  const tile = e.target.closest('.gallery-tile');
+  if (!tile) return;
+  openPhotoViewer(PHOTOS.map((p) => ({
+    url: p.url,
+    title: p.title,
+    sub: p.person + ' · ' + p.year,
+    href: '/overzicht?jaar=' + encodeURIComponent(p.year) + '#event-' + encodeURIComponent(p.event_id),
+  })), Number(tile.dataset.index));
+});
 </script>
 {% endblock %}

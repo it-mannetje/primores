@@ -14,7 +14,8 @@
   function galleryHtml(ev) {
     const photos = (ev.photos && ev.photos.length ? ev.photos : ev.photo_url ? [ev.photo_url] : []);
     if (!photos.length) return '';
-    const main = `<img class="modal-photo" data-gallery-main src="${esc(photos[0])}" alt="${esc(ev.title)}">`;
+    const main = `<div class="modal-photo-wrap"><img class="modal-photo" data-gallery-main data-photos="${esc(JSON.stringify(photos))}" data-title="${esc(ev.title)}" src="${esc(photos[0])}" alt="${esc(ev.title)}">` +
+      `${photos.length > 1 ? `<span class="modal-photo-count">⤢ ${photos.length} foto's</span>` : ''}</div>`;
     if (photos.length === 1) return main;
     const thumbs = photos.map((p, i) =>
       `<button type="button" class="modal-thumb${i === 0 ? ' active' : ''}" data-gallery-src="${esc(p)}" aria-label="Foto ${i + 1} van ${photos.length}">` +
@@ -35,9 +36,18 @@
     `;
   };
 
-  // Click a thumbnail to show that photo large. Call once per modal container.
+  // Click a thumbnail to show that photo large; click the large photo to open it full screen (swipe on a phone).
+  // Call once per modal container.
   window.bindEventModal = function (container) {
     container.addEventListener('click', (e) => {
+      const big = e.target.closest('[data-gallery-main]');
+      if (big && window.openPhotoViewer) {
+        let photos = [];
+        try { photos = JSON.parse(big.dataset.photos || '[]'); } catch (_) {}
+        const i = Math.max(0, photos.indexOf(big.getAttribute('src')));
+        window.openPhotoViewer(photos.map((url) => ({ url, title: big.dataset.title })), i);
+        return;
+      }
       const btn = e.target.closest('[data-gallery-src]');
       if (!btn) return;
       const main = container.querySelector('[data-gallery-main]');

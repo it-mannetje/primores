@@ -418,9 +418,16 @@
       ? (visiblePersons.has('all') || visiblePersons.has('primores'))
       : (visiblePersons.has('all') || visiblePersons.has(e.person_name)));
     if (!shown.length) return;
+    const view = tlScroll.clientWidth;
+    // Showing everyone: start at the first Primores event (a lone early member event would leave a blank screen).
+    if (visiblePersons.has('all')) {
+      const prim = shown.filter(e => e.is_primores).map(e => dateToX(e.date_year, e.date_month, e.date_day));
+      const first = prim.length ? Math.min(...prim) : Math.min(...shown.map(e => dateToX(e.date_year, e.date_month, e.date_day)));
+      tlScroll.scrollTo({ left: Math.max(0, first - 100), behavior: smooth ? 'smooth' : 'auto' });
+      return;
+    }
     const xs = shown.map(e => dateToX(e.date_year, e.date_month, e.date_day));
     const minX = Math.min(...xs), maxX = Math.max(...xs);
-    const view = tlScroll.clientWidth;
     const left = (maxX - minX) < view - 240
       ? (minX + maxX) / 2 - view / 2     // fits: centre the group
       : minX - 120;                       // too wide: start at the earliest event
