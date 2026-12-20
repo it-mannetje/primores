@@ -43,7 +43,7 @@
       <div class="admin-card" style="--mc: {{ m.color if m else '#888' }}">
         <div class="admin-card-head">
           <span class="admin-card-person">{{ e.person_name }}</span>
-          <span class="admin-card-date">ingezonden {{ e.submitted_at[:10] }}</span>
+          <span class="admin-card-date">ingezonden {{ e.submitted_at }}</span>
         </div>
         <div class="admin-card-date-ev">
           {% if e.date_day %}{{ e.date_day }} {% endif %}
@@ -57,7 +57,7 @@
              src="{{ url_for('uploaded_file', filename=e.photo_filename) }}" alt="">
         {% endif %}
         <div class="admin-card-actions">
-          {% if current_user and current_user.role in ('admin', 'superuser') %}
+          {% if current_user and current_user.role in ['admin', 'superuser'] %}
           <form method="POST" action="{{ url_for('admin_approve', eid=e.id) }}" style="display:inline">
             <button class="btn-approve">✓ Goedkeuren</button>
           </form>
@@ -80,7 +80,7 @@
   <!-- ── Tab: Primores evenementen ─────────────────────── -->
   <div class="admin-panel" id="tab-primores">
 
-    {% if current_user and current_user.role in ('admin', 'superuser') %}
+    {% if current_user and current_user.role in ['admin', 'superuser'] %}
     <h2 class="admin-section-title">Nieuw Primores evenement toevoegen</h2>
     <form class="admin-form" method="POST" action="{{ url_for('admin_add_primores') }}"
           enctype="multipart/form-data">
@@ -125,7 +125,7 @@
              src="{{ url_for('uploaded_file', filename=e.photo_filename) }}" alt="">
         {% endif %}
         <div class="admin-card-actions">
-          {% if current_user and current_user.role in ('admin', 'superuser') %}
+          {% if current_user and current_user.role in ['admin', 'superuser'] %}
           <button class="btn-outline btn--small" onclick="toggleEdit({{ e.id }})">✎ Bewerken</button>
           {% endif %}
           {% if current_user and current_user.role == 'admin' %}
@@ -135,7 +135,7 @@
           </form>
           {% endif %}
         </div>
-        {% if current_user and current_user.role in ('admin', 'superuser') %}
+        {% if current_user and current_user.role in ['admin', 'superuser'] %}
         <div class="admin-edit-form" id="edit-{{ e.id }}" hidden>
           <form method="POST" action="{{ url_for('admin_edit_primores', eid=e.id) }}"
                 enctype="multipart/form-data">
@@ -225,7 +225,7 @@
              src="{{ url_for('uploaded_file', filename=e.photo_filename) }}" alt="">
         {% endif %}
         <div class="admin-card-actions">
-          {% if current_user and current_user.role in ('admin', 'superuser') %}
+          {% if current_user and current_user.role in ['admin', 'superuser'] %}
           <button class="btn-outline btn--small" onclick="toggleEdit({{ e.id }})">✎ Bewerken</button>
           {% endif %}
           {% if current_user and current_user.role == 'admin' %}
@@ -235,7 +235,7 @@
           </form>
           {% endif %}
         </div>
-        {% if current_user and current_user.role in ('admin', 'superuser') %}
+        {% if current_user and current_user.role in ['admin', 'superuser'] %}
         <div class="admin-edit-form" id="edit-{{ e.id }}" hidden>
           <form method="POST" action="{{ url_for('admin_edit_approved', eid=e.id) }}"
                 enctype="multipart/form-data">
@@ -319,11 +319,11 @@
           {% endif %}
         </div>
         <div class="profile-card-name">{{ m.name }}</div>
-        {% if current_user and current_user.role in ('admin', 'superuser') %}
+        {% if current_user and current_user.role in ['admin', 'superuser'] %}
         <form method="POST" action="{{ url_for('admin_upload_profile', person_name=m.name) }}"
               enctype="multipart/form-data" style="display:flex;flex-direction:column;align-items:center;gap:.4rem">
           <input type="file" name="photo" accept="image/*" class="profile-file-input"
-                 id="pf-{{ loop.index }}" onchange="this.form.submit()">
+                 id="pf-{{ loop.index }}" onchange="this.form.requestSubmit()">
           <button type="button" class="btn-outline btn--small"
                   onclick="document.getElementById('pf-{{ loop.index }}').click()">📷 Uploaden</button>
         </form>
@@ -400,7 +400,7 @@
                 <option value="admin"     {% if u.role == 'admin' %}selected{% endif %}>Beheerder</option>
               </select>
             </td>
-            <td class="users-date">{{ u.created_at[:10] }}</td>
+            <td class="users-date">{{ u.created_at }}</td>
             <td class="users-actions">
               <button class="btn-approve btn--small"
                       onclick="document.getElementById('user-form-{{ u.id }}').submit()">

@@ -28,7 +28,7 @@
     </div>
   </header>
 
-  {% with messages = get_flashed_messages(with_categories=true) %}
+  {% set messages = get_flashed_messages() %}
     {% if messages %}
       <div class="flash-bar">
         {% for cat, msg in messages %}
@@ -36,7 +36,6 @@
         {% endfor %}
       </div>
     {% endif %}
-  {% endwith %}
 
   <main>{% block content %}{% endblock %}</main>
 

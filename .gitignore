@@ -1,6 +1,8 @@
-primores.db
-static/uploads/*
-!static/uploads/.gitkeep
+node_modules/
+netlify/lib/templates.gen.ts
+.netlify/
+.env
+legacy-export/
 __pycache__/
 *.pyc
 *.pyo

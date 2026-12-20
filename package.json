@@ -1,0 +1,24 @@
+{
+  "name": "canon-primores",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build-templates.mjs",
+    "dev": "npm run build && netlify dev",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@netlify/blobs": "^10.0.0",
+    "@netlify/database": "latest",
+    "@netlify/functions": "^5.0.0",
+    "nodemailer": "^7.0.0",
+    "nunjucks": "^3.2.4",
+    "sharp": "^0.34.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/nodemailer": "^7.0.0",
+    "@types/nunjucks": "^3.2.6",
+    "typescript": "^5.6.0"
+  }
+}
