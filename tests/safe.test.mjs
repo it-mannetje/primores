@@ -16,6 +16,8 @@ test('safeUrl only allows http(s)', () => {
   assert.equal(safeUrl('/uploads/a.jpg'), 'https://canon.test/uploads/a.jpg');
   assert.equal(safeUrl('javascript:alert(1)'), '');
   assert.equal(safeUrl('data:text/html,<script>'), '');
+  // no link when there is nothing to link to
+  for (const empty of [null, undefined, '', '   ']) assert.equal(safeUrl(empty), '');
 });
 
 test('safeColor falls back for anything that is not a hex colour', () => {

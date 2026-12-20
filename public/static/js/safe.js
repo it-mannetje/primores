@@ -3,8 +3,10 @@
 (function () {
   const ENTITIES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
   window.esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ENTITIES[c]);
-  // Only http(s) links; anything else (javascript:, data:, ...) becomes ''.
+  // Only http(s) links; anything else (javascript:, data:, ...) becomes ''. Empty or missing values stay empty
+  // (resolving them against the page address would otherwise turn them into a link to the current page).
   window.safeUrl = (u) => {
+    if (u == null || String(u).trim() === '') return '';
     try {
       const x = new URL(u, location.href);
       return x.protocol === 'http:' || x.protocol === 'https:' ? x.href : '';
