@@ -1725,3 +1725,11 @@ form-group legend {
 }
 .install-btn[hidden], .ios-hint[hidden] { display: none; }
 @media (display-mode: standalone) { .site-footer { display: none; } }
+
+/* Beheer: zoeken en sorteren */
+.admin-toolbar { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; margin: 0 0 1rem; }
+.admin-search { flex: 1 1 260px; min-width: 0; padding: .55rem .8rem; border: 1px solid var(--border); border-radius: var(--radius); font: inherit; background: var(--white); }
+.admin-sort { padding: .55rem .7rem; border: 1px solid var(--border); border-radius: var(--radius); font: inherit; background: var(--white); }
+.admin-count { color: var(--text-mid); font-size: .85rem; }
+.admin-no-match { color: var(--text-mid); text-align: center; padding: 1.5rem 0; }
+.admin-card[hidden] { display: none; }
