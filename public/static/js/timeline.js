@@ -5,8 +5,9 @@
 (function () {
   'use strict';
 
-  const START_YEAR   = 1975;
-  const END_YEAR     = 2027;
+  // Range of the ruler; widened after loading so no event falls outside the canvas.
+  let START_YEAR     = 1975;
+  let END_YEAR       = new Date().getFullYear() + 1;
   const CARD_W       = 152;
   const CARD_GAP     = 6;
   const LANE_H_P     = 200;   // Primores lane height
@@ -401,9 +402,14 @@
   // ── Load & init ───────────────────────────────────────
 
   fetch('/api/events')
-    .then(r => r.json())
+    .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
     .then(data => {
       allEvents = data;
+      if (allEvents.length) {
+        const years = allEvents.map(e => e.date_year);
+        START_YEAR = Math.min(START_YEAR, Math.floor(Math.min(...years) / 5) * 5);
+        END_YEAR   = Math.max(END_YEAR, Math.max(...years) + 1);
+      }
       membersWithEvents = new Set(allEvents.filter(e => !e.is_primores).map(e => e.person_name));
       document.querySelectorAll('.avatar-chip[data-person]').forEach(chip => {
         const p = chip.dataset.person;
@@ -418,6 +424,13 @@
         : 1990;
       scrollToYear(Math.max(minYear - 2, START_YEAR));
     })
-    .catch(err => console.error('Kon evenementen niet laden:', err));
+    .catch(err => {
+      console.error('Kon evenementen niet laden:', err);
+      const msg = document.createElement('p');
+      msg.className = 'tl-load-error';
+      msg.style.cssText = 'padding:2rem;color:#B91C1C';
+      msg.textContent = 'De tijdlijn kon niet worden geladen. Ververs de pagina om het opnieuw te proberen.';
+      tlCanvas.appendChild(msg);
+    });
 
 })();

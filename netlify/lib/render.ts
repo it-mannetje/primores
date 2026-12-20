@@ -1,6 +1,6 @@
 import nunjucks from 'nunjucks';
 import { templates } from './templates.gen.ts';
-import { MEMBERS, memberByName } from './config.ts';
+import { MEMBERS, memberByName, maxYear } from './config.ts';
 import { urlFor } from './urls.ts';
 import type { RequestState } from './session.ts';
 
@@ -40,6 +40,7 @@ export function render(
 ): string {
   return env.render(template, {
     members: MEMBERS,
+    max_year: maxYear(),
     ...ctx,
     member_by_name: memberByName,
     member_photos: photoMap(opts.memberPhotos),

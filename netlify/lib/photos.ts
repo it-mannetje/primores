@@ -21,11 +21,21 @@ export function photoStore(ctx: Context) {
   return getStore(c === 'production' ? 'photos' : `photos-${c}`);
 }
 
+/** Shown to the visitor (flash message) when an upload can't be used. */
+export class PhotoError extends Error {}
+
 const extOf = (name: string) => name.split('.').pop()?.toLowerCase() ?? '';
 
 function validUpload(file: FormDataEntryValue | null): file is File {
-  return file instanceof File && file.size > 0 && !!file.name && ALLOWED_EXT.has(extOf(file.name));
+  if (!(file instanceof File) || file.size === 0 || !file.name) return false; // no file chosen
+  if (!ALLOWED_EXT.has(extOf(file.name))) {
+    throw new PhotoError('Alleen JPG-, PNG-, GIF-, WebP- of HEIC-foto\'s zijn toegestaan.');
+  }
+  return true;
 }
+
+const UNREADABLE =
+  'Deze foto kon niet worden gelezen. Probeer een JPG-, PNG- of WebP-bestand (HEIC werkt niet in elke browser).';
 
 async function store(ctx: Context, filename: string, data: Buffer | ArrayBuffer) {
   const body = data instanceof Buffer ? data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength) : data;
@@ -34,49 +44,49 @@ async function store(ctx: Context, filename: string, data: Buffer | ArrayBuffer)
   });
 }
 
+/**
+ * Resizes/re-encodes an upload with sharp. GIFs are stored as-is (keeps animation).
+ * Anything sharp can't read is rejected rather than stored, so Blobs only ever holds real images.
+ */
+async function processImage(file: File, ext: string, resize: sharp.ResizeOptions, quality: number): Promise<Buffer> {
+  const original = Buffer.from(await file.arrayBuffer());
+  if (ext === 'gif') return original;
+  try {
+    return await sharp(original)
+      .rotate()
+      .resize(resize)
+      .toFormat(ext === 'jpg' || ext === 'jpeg' ? 'jpeg' : (ext as 'png' | 'webp'), { quality })
+      .toBuffer();
+  } catch (err) {
+    console.error('Image processing failed:', err);
+    throw new PhotoError(UNREADABLE);
+  }
+}
+
+/** iOS sends JPEG data even for HEIC-named files; those are stored as .jpg. */
+const storedExt = (name: string) => {
+  const ext = extOf(name);
+  return ext === 'heic' || ext === 'heif' ? 'jpg' : ext;
+};
+
 /** Event photo: auto-rotate from EXIF, fit within 1200x900. Returns the stored filename. */
 export async function saveEventPhoto(ctx: Context, file: FormDataEntryValue | null): Promise<string | null> {
   if (!validUpload(file)) return null;
-  let ext = extOf(file.name);
-  // iOS sends JPEG data even for HEIC-named files; store as jpg
-  if (ext === 'heic' || ext === 'heif') ext = 'jpg';
+  const ext = storedExt(file.name);
+  const out = await processImage(file, ext, { width: 1200, height: 900, fit: 'inside', withoutEnlargement: true }, 85);
   const filename = `${randomUUID().replace(/-/g, '')}.${ext}`;
-  const original = Buffer.from(await file.arrayBuffer());
-  try {
-    if (ext === 'gif') throw new Error('gif: stored unprocessed');
-    const out = await sharp(original)
-      .rotate()
-      .resize(1200, 900, { fit: 'inside', withoutEnlargement: true })
-      .toFormat(ext === 'jpg' || ext === 'jpeg' ? 'jpeg' : (ext as 'png' | 'webp'), { quality: 85 })
-      .toBuffer();
-    await store(ctx, filename, out);
-  } catch (err) {
-    if (ext !== 'gif') console.error('Image processing failed, storing original:', err);
-    await store(ctx, filename, original);
-  }
+  await store(ctx, filename, out);
   return filename;
 }
 
 /** Profile photo: square centre-crop, 300x300. */
 export async function saveProfilePhoto(ctx: Context, personName: string, file: FormDataEntryValue | null): Promise<string | null> {
   if (!validUpload(file)) return null;
-  let ext = extOf(file.name);
-  if (ext === 'heic' || ext === 'heif') ext = 'jpg';
+  const ext = storedExt(file.name);
+  const out = await processImage(file, ext, { width: 300, height: 300, fit: 'cover', position: 'centre' }, 90);
   const slug = personName.toLowerCase().replace(/[ -]/g, '_');
   const filename = `profile_${slug}.${ext}`;
-  const original = Buffer.from(await file.arrayBuffer());
-  try {
-    if (ext === 'gif') throw new Error('gif: stored unprocessed');
-    const out = await sharp(original)
-      .rotate()
-      .resize(300, 300, { fit: 'cover', position: 'centre' })
-      .toFormat(ext === 'jpg' || ext === 'jpeg' ? 'jpeg' : (ext as 'png' | 'webp'), { quality: 90 })
-      .toBuffer();
-    await store(ctx, filename, out);
-  } catch (err) {
-    if (ext !== 'gif') console.error('Profile image processing failed, storing original:', err);
-    await store(ctx, filename, original);
-  }
+  await store(ctx, filename, out);
   return filename;
 }
 

@@ -1,10 +1,10 @@
 import type { Context } from '@netlify/functions';
 import { createHash, randomBytes } from 'node:crypto';
-import { MEMBERS, memberByName, ROLES, env } from './config.ts';
+import { memberByName, ROLES, env } from './config.ts';
 import { db, normEvents, normUsers, type EventRow, type UserRow } from './db.ts';
-import { parseEventForm } from './form.ts';
+import { parseEventForm, type EventFields } from './form.ts';
 import { sendMagicLink } from './mail.ts';
-import { contentTypeFor, deletePhoto, photoStore, saveEventPhoto, saveProfilePhoto } from './photos.ts';
+import { contentTypeFor, deletePhoto, PhotoError, photoStore, saveEventPhoto, saveProfilePhoto } from './photos.ts';
 import { render } from './render.ts';
 import { RequestState } from './session.ts';
 import { URLS, urlFor } from './urls.ts';
@@ -35,6 +35,14 @@ async function formOf(rc: Rc): Promise<FormData> {
   } catch {
     return new FormData();
   }
+}
+
+/** One INSERT for every way an event gets created. person === null means a general Primores event. */
+async function insertEvent(f: EventFields, person: string | null, photo: string | null, approved: boolean) {
+  await db.sql`INSERT INTO events (person_name, date_year, date_month, date_day, title, description,
+      photo_filename, approved, is_primores, location_name, location_lat, location_lng, url)
+    VALUES (${person}, ${f.date_year}, ${f.date_month}, ${f.date_day}, ${f.title}, ${f.description},
+      ${photo}, ${approved}, ${person === null}, ${f.location_name}, ${f.location_lat}, ${f.location_lng}, ${f.url})`;
 }
 
 async function currentUser(rc: Rc): Promise<UserRow | null> {
@@ -119,6 +127,17 @@ function withSecurityHeaders(res: Response): Response {
   return res;
 }
 
+/** Same-origin path of the Referer (so a failed upload returns to its form), else the home page. */
+function backPath(req: Request, url: URL): string {
+  try {
+    const ref = new URL(req.headers.get('referer') ?? '');
+    if (ref.origin === url.origin) return ref.pathname + ref.search;
+  } catch {
+    /* no usable referer */
+  }
+  return '/';
+}
+
 export async function handle(req: Request, nf: Context): Promise<Response> {
   return withSecurityHeaders(await handleRequest(req, nf));
 }
@@ -144,6 +163,11 @@ async function handleRequest(req: Request, nf: Context): Promise<Response> {
       pathMatched ? new Response('Method not allowed', { status: 405 }) : notFound('Pagina niet gevonden'),
     );
   } catch (err) {
+    if (err instanceof PhotoError) {
+      // Bad upload: tell the visitor and send them back to the page they came from.
+      state.flash(err.message, 'error');
+      return state.apply(redirect(backPath(req, url)));
+    }
     console.error('Unhandled error:', err);
     return state.apply(new Response('Er ging iets mis. Probeer het later opnieuw.', { status: 500 }));
   }
@@ -208,10 +232,7 @@ route('POST', 'submit_primores', 'public', async (rc) => {
     return page(rc, 'submit.html', { member: PRIMORES_MEMBER });
   }
   const photo = await saveEventPhoto(rc.nf, form.get('photo'));
-  await db.sql`INSERT INTO events (person_name, date_year, date_month, date_day, title, description,
-      photo_filename, approved, is_primores, location_name, location_lat, location_lng, url)
-    VALUES (NULL, ${f.date_year}, ${f.date_month}, ${f.date_day}, ${f.title}, ${f.description},
-      ${photo}, TRUE, TRUE, ${f.location_name}, ${f.location_lat}, ${f.location_lng}, ${f.url})`;
+  await insertEvent(f, null, photo, true);
   rc.state.flash('Primores evenement toegevoegd!');
   return redirect(urlFor('submit_primores'));
 });
@@ -233,10 +254,7 @@ route('POST', 'submit', 'public', async (rc) => {
     return page(rc, 'submit.html', { member });
   }
   const photo = await saveEventPhoto(rc.nf, form.get('photo'));
-  await db.sql`INSERT INTO events (person_name, date_year, date_month, date_day, title, description,
-      photo_filename, approved, is_primores, location_name, location_lat, location_lng, url)
-    VALUES (${member.name}, ${f.date_year}, ${f.date_month}, ${f.date_day}, ${f.title}, ${f.description},
-      ${photo}, FALSE, FALSE, ${f.location_name}, ${f.location_lat}, ${f.location_lng}, ${f.url})`;
+  await insertEvent(f, member.name, photo, false);
   rc.state.flash('Bedankt! Je bijdrage is ontvangen en verschijnt na goedkeuring op de tijdlijn.');
   return redirect(urlFor('submit', { person_name: member.name }));
 });
@@ -274,17 +292,35 @@ route('POST', 'admin_login', 'public', async (rc) => {
       await db.sql`INSERT INTO login_tokens (token_hash, user_id, expires_at)
         VALUES (${hash}, ${user.id}, NOW() + INTERVAL '15 minutes')`;
       const base = env('SITE_URL')?.replace(/\/$/, '') ?? rc.url.origin;
-      await sendMagicLink(user.email, base + urlFor('admin_auth', { token }));
+      const sending = sendMagicLink(user.email, base + urlFor('admin_auth', { token }));
+      // Respond immediately; the mail is delivered in the background. Besides being faster, this
+      // keeps the response time the same for known and unknown addresses.
+      if (typeof rc.nf.waitUntil === 'function') rc.nf.waitUntil(sending);
+      else await sending;
     }
   }
   // Same response whether or not the address is known (no account enumeration).
   return page(rc, 'admin_login.html', { sent: true, email });
 });
 
+const tokenHash = (token: string) => createHash('sha256').update(token).digest('hex');
+
+// Step 1 (GET): show a confirm button. Mail scanners and link previews fetch URLs automatically;
+// if a GET logged you in they would use up the one-time token before you click it.
 route('GET', 'admin_auth', 'public', async (rc) => {
-  const hash = createHash('sha256').update(rc.params.token).digest('hex');
+  const token = rc.params.token;
+  const found = await db.sql`SELECT 1 FROM login_tokens WHERE token_hash = ${tokenHash(token)} AND expires_at > NOW()`;
+  if (found.length === 0) {
+    rc.state.flash('Ongeldige of verlopen inloglink. Vraag een nieuwe aan.', 'error');
+    return redirect(urlFor('admin_login'));
+  }
+  return page(rc, 'admin_confirm.html', { token });
+});
+
+// Step 2 (POST): consume the token and log in.
+route('POST', 'admin_auth', 'public', async (rc) => {
   // Single atomic consume: a token can be used once.
-  const rows = (await db.sql`DELETE FROM login_tokens WHERE token_hash = ${hash}
+  const rows = (await db.sql`DELETE FROM login_tokens WHERE token_hash = ${tokenHash(rc.params.token)}
     RETURNING user_id, expires_at > NOW() AS valid`) as { user_id: number; valid: boolean }[];
   const row = rows[0];
   if (!row || !row.valid) {
@@ -406,10 +442,7 @@ route('POST', 'admin_add_primores', 'superuser', async (rc) => {
     return toAdmin('primores');
   }
   const photo = await saveEventPhoto(rc.nf, form.get('photo'));
-  await db.sql`INSERT INTO events (person_name, date_year, date_month, date_day, title, description,
-      photo_filename, approved, is_primores, location_name, location_lat, location_lng, url)
-    VALUES (NULL, ${f.date_year}, ${f.date_month}, ${f.date_day}, ${f.title}, ${f.description},
-      ${photo}, TRUE, TRUE, ${f.location_name}, ${f.location_lat}, ${f.location_lng}, ${f.url})`;
+  await insertEvent(f, null, photo, true);
   rc.state.flash('Evenement toegevoegd.');
   return toAdmin('primores');
 });
@@ -450,7 +483,7 @@ const roleOf = (v: FormDataEntryValue | null) => (ROLES as string[]).includes(St
 route('POST', 'admin_users_add', 'admin', async (rc) => {
   const form = await formOf(rc);
   const email = String(form.get('email') ?? '').trim().toLowerCase();
-  const name = String(form.get('name') ?? '').trim();
+  const name = String(form.get('name') ?? '').trim().slice(0, 100);
   const role = roleOf(form.get('role'));
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     rc.state.flash('Voer een geldig e-mailadres in.', 'error');
@@ -466,7 +499,7 @@ route('POST', 'admin_users_add', 'admin', async (rc) => {
 route('POST', 'admin_users_edit', 'admin', async (rc) => {
   const uid = Number(rc.params.uid);
   const form = await formOf(rc);
-  const name = String(form.get('name') ?? '').trim();
+  const name = String(form.get('name') ?? '').trim().slice(0, 100);
   const role = roleOf(form.get('role'));
   if (role !== 'admin') {
     const [cur] = (await db.sql`SELECT role FROM users WHERE id = ${uid}`) as { role: string }[];
@@ -492,5 +525,3 @@ route('POST', 'admin_users_delete', 'admin', async (rc) => {
   return toAdmin('users');
 });
 
-
-void MEMBERS;

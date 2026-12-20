@@ -16,6 +16,13 @@ npx netlify database migrations apply   # eerste keer: maakt de lokale tabellen 
 Met `MAIL_DEBUG=1` verschijnt de inloglink in de terminal in plaats van een e-mail.
 Na elke wijziging in `templates/` opnieuw `npm run build` draaien (dat doet `npm run dev` al bij het starten).
 
+## Tests
+
+```bash
+npm test        # formuliervalidatie, sessies/cookies en de HTML-escape-helpers
+npm run typecheck
+```
+
 ## Omgevingsvariabelen (Netlify → Site configuration → Environment variables, scope **Functions**)
 
 | Variabele | Doel |
@@ -52,3 +59,7 @@ Zet `MAIL_DEBUG` **niet** in productie.
 - Deploy previews en branch deploys gebruiken een eigen Blobs-store (`photos-<context>`) en een eigen databasebranch,
   zodat ze productie niet kunnen overschrijven. Een preview-database bevat een kopie van productiegegevens.
 - Een inloglink is 15 minuten geldig en eenmalig; per gebruiker wordt maximaal één link per minuut verstuurd.
+  De link opent eerst een pagina met een **Inloggen**-knop; pas de klik daarop gebruikt de link. Zo kunnen mailscanners
+  de link niet per ongeluk 'opmaken'.
+- Foto's die niet gelezen kunnen worden (of geen toegestaan bestandstype hebben) worden geweigerd met een melding;
+  er wordt niets opgeslagen.

@@ -5,11 +5,12 @@
   "scripts": {
     "build": "node scripts/build-templates.mjs",
     "dev": "npm run build && netlify dev",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "node --test --experimental-strip-types \"tests/*.test.mjs\""
   },
   "dependencies": {
     "@netlify/blobs": "^10.0.0",
-    "@netlify/database": "latest",
+    "@netlify/database": "^2.0.6",
     "@netlify/functions": "^5.0.0",
     "nodemailer": "^7.0.0",
     "nunjucks": "^3.2.4",
@@ -20,5 +21,8 @@
     "@types/nodemailer": "^7.0.0",
     "@types/nunjucks": "^3.2.6",
     "typescript": "^5.6.0"
+  },
+  "engines": {
+    "node": ">=22"
   }
 }

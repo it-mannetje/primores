@@ -1,3 +1,5 @@
+import { MIN_YEAR, maxYear } from './config.ts';
+
 export interface EventFields {
   date_year: number | null;
   date_month: number | null;
@@ -29,13 +31,13 @@ export function parseEventForm(form: FormData): { fields: EventFields; errors: s
   const date_day = int(form.get('date_day')) || null;
   const title = str(form.get('title'));
   const description = str(form.get('description')).slice(0, 5000);
-  const location_name = str(form.get('location_name')) || null;
+  const location_name = str(form.get('location_name')).slice(0, 200) || null;
   let location_lat = float(form.get('location_lat'));
   let location_lng = float(form.get('location_lng'));
   let url: string | null = str(form.get('url')) || null;
 
-  if (date_year === null || date_year < 1940 || date_year > 2030) {
-    errors.push('Voer een geldig jaar in (1940–2030).');
+  if (date_year === null || date_year < MIN_YEAR || date_year > maxYear()) {
+    errors.push(`Voer een geldig jaar in (${MIN_YEAR}–${maxYear()}).`);
   }
   if (!title) errors.push('Een titel is verplicht.');
   if (title.length > 120) errors.push('De titel is te lang (maximaal 120 tekens).');
@@ -56,6 +58,10 @@ export function parseEventForm(form: FormData): { fields: EventFields; errors: s
   if (location_lat === null || location_lng === null) {
     location_lat = null;
     location_lng = null;
+  }
+  if (url && url.length > 500) {
+    errors.push('De URL is te lang (maximaal 500 tekens).');
+    url = null;
   }
   if (url) {
     try {

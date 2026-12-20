@@ -66,7 +66,10 @@ export class RequestState {
   private setCookies: string[] = [];
   private hadFlashCookie = false;
 
-  constructor(req: Request, private secure: boolean) {
+  private secure: boolean;
+
+  constructor(req: Request, secure: boolean) {
+    this.secure = secure;
     const cookies = parseCookies(req.headers.get('cookie'));
     const sess = unpack<{ uid: number; exp: number }>(cookies[SESSION_COOKIE]);
     if (sess && sess.exp > Date.now() / 1000) this.userId = sess.uid;

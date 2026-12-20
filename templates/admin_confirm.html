@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Inloggen bevestigen — Canon Primores{% endblock %}
+
+{% block content %}
+<div class="login-page">
+  <div class="login-box">
+    <div class="login-logo">Primores</div>
+    <h2>Beheeromgeving</h2>
+    <p class="login-intro">Klik op de knop om in te loggen.</p>
+    <form method="POST" action="{{ url_for('admin_auth', token=token) }}">
+      <button type="submit" class="btn-submit">Inloggen</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

@@ -1593,3 +1593,11 @@ form-group legend {
 @media (max-width: 380px) {
   .nav-link { font-size: .62rem; padding: .3rem .4rem; }
 }
+
+/* Login pages */
+.login-intro {
+  color: var(--text-light, #888);
+  font-size: .9rem;
+  margin-bottom: 1.5rem;
+  line-height: 1.5;
+}
