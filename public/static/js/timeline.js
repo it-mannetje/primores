@@ -17,8 +17,6 @@
   const LEFT_PAD     = 16;
 
   const MONTHS_NL = ['jan','feb','mrt','apr','mei','jun','jul','aug','sep','okt','nov','dec'];
-  const MONTHS_LONG = ['januari','februari','maart','april','mei','juni',
-                       'juli','augustus','september','oktober','november','december'];
 
   let pxPerYear = 110;
   let allEvents = [];
@@ -46,13 +44,6 @@
 
   function totalWidth() {
     return LEFT_PAD + (END_YEAR - START_YEAR + 1) * pxPerYear + LEFT_PAD;
-  }
-
-  function formatDate(year, month, day) {
-    let s = String(year);
-    if (month) s = MONTHS_LONG[month - 1] + ' ' + s;
-    if (day)   s = day + ' ' + s;
-    return s;
   }
 
   function formatShortDate(year, month, day) {
@@ -219,16 +210,10 @@
 
   // ── Modal ─────────────────────────────────────────────
 
+  bindEventModal(modalContent);
+
   function openModal(ev) {
-    const dateStr = formatDate(ev.date_year, ev.date_month, ev.date_day);
-    modalContent.innerHTML = `
-      <div class="modal-person" style="color:${safeColor(ev.color)}">${esc(ev.person_name)}</div>
-      <h2 class="modal-title">${esc(ev.title)}</h2>
-      <div class="modal-date">${ev.location_name ? `📍 ${esc(ev.location_name)} &nbsp;·&nbsp; ` : ''}${esc(dateStr)}</div>
-      ${ev.photo_url ? `<img class="modal-photo" src="${esc(ev.photo_url)}" alt="${esc(ev.title)}">` : ''}
-      ${ev.description ? `<p class="modal-desc">${escMultiline(ev.description)}</p>` : ''}
-      ${safeUrl(ev.url) ? `<a class="modal-url" href="${esc(safeUrl(ev.url))}" target="_blank" rel="noopener noreferrer">🔗 Meer informatie</a>` : ''}
-    `;
+    modalContent.innerHTML = eventModalHtml(ev);
     modal.hidden = false;
     document.getElementById('modalClose').focus();
   }

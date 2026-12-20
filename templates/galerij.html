@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}Galerij — Canon Primores{% endblock %}
+
+{% block content %}
+<div class="overzicht-page">
+  <div class="overzicht-header">
+    <h1>Galerij</h1>
+    <p>Alle foto's van de Primores, per persoon.</p>
+  </div>
+
+  <div class="overzicht-filters">
+    <a href="{{ url_for('galerij') }}"
+       class="filter-pill {% if person_filter == 'all' %}active{% endif %}">Iedereen</a>
+    <a href="{{ url_for('galerij', persoon='primores') }}"
+       class="filter-pill filter-pill--primores {% if person_filter == 'primores' %}active{% endif %}">Primores</a>
+    {% for m in members %}
+    <a href="{{ url_for('galerij', persoon=m.name) }}"
+       class="filter-pill {% if person_filter == m.name %}active{% endif %}"
+       style="--mc: {{ m.color }}">
+      <span class="pill-avatar">
+        {% if member_photos.get(m.name) %}<img src="{{ member_photos[m.name] }}" alt="">
+        {% else %}{{ m.name[0] }}{% endif %}
+      </span>{{ m.name }}</a>
+    {% endfor %}
+  </div>
+
+  {% if photos | length %}
+  <p class="overzicht-count">{{ photos | length }} foto{{ '' if (photos | length) == 1 else "'s" }}</p>
+  <div class="gallery-grid" id="galleryGrid">
+    {% for p in photos %}
+    <button type="button" class="gallery-tile" data-index="{{ loop.index0 }}" aria-label="{{ p.title }} ({{ p.year }})">
+      <img src="{{ p.url }}" alt="{{ p.title }}" loading="lazy">
+      <span class="gallery-caption"><strong>{{ p.title }}</strong><span>{{ p.person }} · {{ p.year }}</span></span>
+    </button>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty-state"><p>Nog geen foto's voor deze selectie.</p></div>
+  {% endif %}
+</div>
+
+<!-- Lightbox -->
+<div class="modal-overlay" id="lightbox" hidden aria-modal="true" role="dialog" aria-label="Foto">
+  <div class="lightbox-box">
+    <button class="modal-close" id="lbClose" aria-label="Sluiten">✕</button>
+    <button class="lb-nav lb-prev" id="lbPrev" aria-label="Vorige foto">‹</button>
+    <img id="lbImg" class="lb-img" alt="">
+    <button class="lb-nav lb-next" id="lbNext" aria-label="Volgende foto">›</button>
+    <div class="lb-caption" id="lbCaption"></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const PHOTOS = {{ photos | tojson }};
+(function () {
+  const box = document.getElementById('lightbox');
+  const img = document.getElementById('lbImg');
+  const cap = document.getElementById('lbCaption');
+  let i = 0;
+
+  function show(n) {
+    if (!PHOTOS.length) return;
+    i = (n + PHOTOS.length) % PHOTOS.length;
+    const p = PHOTOS[i];
+    img.src = p.url;
+    img.alt = p.title;
+    cap.textContent = '';
+    const link = document.createElement('a');
+    link.href = '/overzicht?jaar=' + encodeURIComponent(p.year) + '#event-' + encodeURIComponent(p.event_id);
+    link.textContent = p.title;
+    cap.append(link, ' — ' + p.person + ', ' + p.year + '  (' + (i + 1) + '/' + PHOTOS.length + ')');
+  }
+  function open(n) { show(n); box.hidden = false; document.getElementById('lbClose').focus(); }
+  function close() { box.hidden = true; }
+
+  document.getElementById('galleryGrid')?.addEventListener('click', (e) => {
+    const tile = e.target.closest('.gallery-tile');
+    if (tile) open(Number(tile.dataset.index));
+  });
+  document.getElementById('lbClose').addEventListener('click', close);
+  document.getElementById('lbPrev').addEventListener('click', () => show(i - 1));
+  document.getElementById('lbNext').addEventListener('click', () => show(i + 1));
+  box.addEventListener('click', (e) => { if (e.target === box) close(); });
+  document.addEventListener('keydown', (e) => {
+    if (box.hidden) return;
+    if (e.key === 'Escape') close();
+    if (e.key === 'ArrowLeft') show(i - 1);
+    if (e.key === 'ArrowRight') show(i + 1);
+  });
+})();
+</script>
+{% endblock %}

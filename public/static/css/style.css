@@ -1601,3 +1601,127 @@ form-group legend {
   margin-bottom: 1.5rem;
   line-height: 1.5;
 }
+
+/* ═══════════════════════════════════════════════════════
+   Zoeken, galerij, highlights, logboek, app-installatie
+   ═══════════════════════════════════════════════════════ */
+
+/* Overzicht: zoeken en filteren */
+.overzicht-search {
+  display: flex; flex-wrap: wrap; gap: .6rem; align-items: center;
+  margin: 0 0 1rem;
+}
+.overzicht-search input[type=search] {
+  flex: 1 1 260px; min-width: 0;
+  padding: .6rem .85rem; border: 1px solid var(--border); border-radius: var(--radius);
+  font: inherit; background: var(--white);
+}
+.overzicht-search select {
+  padding: .6rem .7rem; border: 1px solid var(--border); border-radius: var(--radius);
+  font: inherit; background: var(--white);
+}
+.overzicht-search .overzicht-search-btn { width: auto; margin: 0; padding: .6rem 1.2rem; }
+.overzicht-reset { color: var(--navy); font-size: .9rem; text-decoration: none; }
+.overzicht-reset:hover { text-decoration: underline; }
+.overzicht-count { color: var(--text-mid); font-size: .9rem; margin: 0 0 .75rem; }
+.event-card-big:target { outline: 3px solid var(--gold); outline-offset: 3px; }
+
+/* Galerij */
+.gallery-grid {
+  display: grid; gap: .75rem;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+}
+.gallery-tile {
+  position: relative; padding: 0; border: 0; cursor: pointer; overflow: hidden;
+  aspect-ratio: 1; border-radius: var(--radius); background: #ddd; box-shadow: var(--shadow-sm);
+}
+.gallery-tile img { width: 100%; height: 100%; object-fit: cover; transition: transform .25s; }
+.gallery-tile:hover img, .gallery-tile:focus-visible img { transform: scale(1.05); }
+.gallery-caption {
+  position: absolute; inset: auto 0 0 0; padding: 1.4rem .6rem .5rem; text-align: left;
+  display: flex; flex-direction: column; color: #fff; font-size: .8rem; line-height: 1.25;
+  background: linear-gradient(transparent, rgba(0,0,0,.7));
+  opacity: 0; transition: opacity .2s;
+}
+.gallery-tile:hover .gallery-caption, .gallery-tile:focus-visible .gallery-caption { opacity: 1; }
+@media (hover: none) { .gallery-caption { opacity: 1; } }
+.lightbox-box {
+  position: relative; display: flex; flex-direction: column; align-items: center;
+  max-width: 96vw; max-height: 94vh;
+}
+.lb-img { max-width: 92vw; max-height: 78vh; object-fit: contain; border-radius: var(--radius); background: #111; }
+.lb-caption { color: #fff; margin-top: .75rem; text-align: center; font-size: .95rem; }
+.lb-caption a { color: #fff; font-weight: 600; }
+.lb-nav {
+  position: absolute; top: 40%; transform: translateY(-50%); width: 2.6rem; height: 2.6rem;
+  border-radius: 50%; border: 0; background: rgba(255,255,255,.85); font-size: 1.6rem; line-height: 1;
+  cursor: pointer;
+}
+.lb-prev { left: .5rem; } .lb-next { right: .5rem; }
+.lightbox-box .modal-close { top: -.5rem; right: -.5rem; background: rgba(255,255,255,.95); }
+
+/* Modal: meerdere foto's */
+.modal-gallery .modal-photo { margin-bottom: .5rem; }
+.modal-thumbs { display: flex; gap: .4rem; flex-wrap: wrap; margin-bottom: 1.25rem; }
+.modal-thumb {
+  width: 64px; height: 48px; padding: 0; border: 2px solid transparent; border-radius: 4px;
+  overflow: hidden; cursor: pointer; background: none; opacity: .65;
+}
+.modal-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.modal-thumb.active, .modal-thumb:hover { opacity: 1; border-color: var(--gold); }
+
+/* Inzendformulier: voorbeelden van meerdere foto's */
+.file-preview-grid { display: flex; flex-wrap: wrap; gap: .5rem; justify-content: center; margin-bottom: .75rem; }
+.file-preview-grid img { height: 90px; width: auto; margin: 0; border-radius: 4px; object-fit: cover; }
+
+/* Beheer: foto's per evenement */
+.admin-card-photos { display: flex; gap: .4rem; flex-wrap: wrap; margin: .5rem 0; }
+.admin-card-photos .admin-card-photo { height: 64px; width: auto; max-width: 96px; margin: 0; object-fit: cover; }
+.edit-photos { display: flex; flex-wrap: wrap; gap: .6rem; margin-bottom: .6rem; }
+.edit-photo { display: flex; flex-direction: column; gap: .25rem; font-size: .75rem; color: var(--text-mid); }
+.edit-photo img { height: 72px; width: auto; max-width: 110px; object-fit: cover; border-radius: 4px; }
+.field-hint { display: block; color: var(--text-light); font-size: .8rem; margin-top: .3rem; }
+
+/* Beheer: logboek */
+.audit-table td { vertical-align: top; }
+.audit-when { white-space: nowrap; color: var(--text-mid); font-size: .85rem; }
+.audit-action { display: inline-block; padding: .1rem .5rem; border-radius: 999px; font-size: .75rem; background: #f3f4f6; color: #374151; white-space: nowrap; }
+.audit-action--delete, .audit-action--reject { background: #fee2e2; color: #991b1b; }
+.audit-action--add, .audit-action--approve, .audit-action--submit { background: #dcfce7; color: #166534; }
+.audit-action--edit, .audit-action--upload { background: #dbeafe; color: #1e40af; }
+.audit-details { margin-top: .3rem; font-size: .85rem; }
+.audit-details summary { cursor: pointer; color: var(--navy); }
+.audit-details ul { margin: .3rem 0 0 1.1rem; }
+.audit-old { color: #991b1b; text-decoration: line-through; } .audit-new { color: #166534; }
+.audit-pager { display: flex; gap: 1rem; align-items: center; justify-content: center; margin-top: 1rem; }
+
+/* Home: vandaag in de Canon */
+.highlights {
+  margin: 0 0 .75rem; padding: .6rem 1rem .9rem; background: var(--white);
+  border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-sm);
+}
+.highlights > summary { cursor: pointer; font-family: var(--serif); font-weight: 700; color: var(--navy); }
+.hl-heading { font-family: var(--serif); font-size: 1rem; margin: .8rem 0 .4rem; color: var(--text); }
+.hl-heading span { font-family: var(--sans); font-weight: 400; color: var(--text-light); font-size: .85rem; }
+.hl-row { display: flex; gap: .75rem; overflow-x: auto; padding-bottom: .25rem; }
+.hl-card {
+  flex: 0 0 240px; display: flex; gap: .6rem; align-items: stretch; text-decoration: none; color: inherit;
+  border: 1px solid var(--border); border-left: 4px solid var(--mc, var(--gold)); border-radius: var(--radius);
+  background: var(--gold-pale); overflow: hidden;
+}
+.hl-card:hover { box-shadow: var(--shadow-md); }
+.hl-photo { width: 64px; object-fit: cover; flex: none; }
+.hl-body { display: flex; flex-direction: column; padding: .5rem .6rem .5rem 0; min-width: 0; }
+.hl-card:not(:has(.hl-photo)) .hl-body { padding-left: .7rem; }
+.hl-ago { font-size: .72rem; color: var(--text-light); text-transform: uppercase; letter-spacing: .03em; }
+.hl-title { font-weight: 600; line-height: 1.25; }
+.hl-person { font-size: .8rem; color: var(--text-mid); }
+
+/* Footer + app installeren */
+.site-footer { text-align: center; padding: 1rem; color: var(--text-light); font-size: .85rem; }
+.install-btn {
+  background: var(--navy); color: var(--white); border: 0; border-radius: var(--radius);
+  padding: .4rem .9rem; font: inherit; cursor: pointer; margin-left: .5rem;
+}
+.install-btn[hidden], .ios-hint[hidden] { display: none; }
+@media (display-mode: standalone) { .site-footer { display: none; } }

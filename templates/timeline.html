@@ -4,6 +4,41 @@
 {% block content %}
 <div class="timeline-page">
 
+  {% set hl = highlights %}
+  {% if hl and ((hl.on_this_day | length) or (hl.this_month | length) or (hl.anniversaries | length)) %}
+  {% set month_names = ['januari','februari','maart','april','mei','juni','juli','augustus','september','oktober','november','december'] %}
+  {% macro hl_cards(items) %}
+    <div class="hl-row">
+      {% for h in items %}
+      <a class="hl-card" href="{{ url_for('overzicht', jaar=h.year) }}#event-{{ h.id }}" style="--mc: {{ h.color }}">
+        {% if h.photo_url %}<img class="hl-photo" src="{{ h.photo_url }}" alt="" loading="lazy">{% endif %}
+        <span class="hl-body">
+          <span class="hl-ago">{{ h.years_ago }} jaar geleden · {{ h.year }}</span>
+          <span class="hl-title">{{ h.title }}</span>
+          <span class="hl-person">{{ h.person }}</span>
+        </span>
+      </a>
+      {% endfor %}
+    </div>
+  {% endmacro %}
+  <details class="highlights" open>
+    <summary>✨ Vandaag in de Canon</summary>
+    {% if hl.on_this_day | length %}
+    <h2 class="hl-heading">Op deze dag <span>— {{ hl.today.day }} {{ month_names[hl.today.month - 1] }}</span></h2>
+    {{ hl_cards(hl.on_this_day) }}
+    {% endif %}
+    {% if hl.this_month | length %}
+    <h2 class="hl-heading">Deze maand <span>— {{ month_names[hl.today.month - 1] }}</span></h2>
+    {{ hl_cards(hl.this_month) }}
+    {% endif %}
+    {% if hl.anniversaries | length %}
+    <h2 class="hl-heading">Jubilea in {{ hl.today.year }} <span>— 5, 10, 15… jaar geleden</span></h2>
+    {{ hl_cards(hl.anniversaries) }}
+    {% endif %}
+  </details>
+  {% endif %}
+
+
   <div class="tl-toolbar">
     <div class="tl-toolbar-left">
       <button class="btn-zoom" id="zoomIn"  title="Inzoomen">+</button>

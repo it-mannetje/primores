@@ -326,22 +326,11 @@
   const modal      = document.getElementById('eventModal');
   const modalContent = document.getElementById('modalContent');
   const modalClose   = document.getElementById('modalClose');
-  const MONTHS_LONG = ['januari','februari','maart','april','mei','juni',
-                       'juli','augustus','september','oktober','november','december'];
+
+  bindEventModal(modalContent);
 
   function showModal(ev) {
-    let dateStr = String(ev.date_year);
-    if (ev.date_month) dateStr = MONTHS_LONG[ev.date_month - 1] + ' ' + dateStr;
-    if (ev.date_day)   dateStr = ev.date_day + ' ' + dateStr;
-    const personName = ev.person_name || 'Primores';
-    modalContent.innerHTML = `
-      <div class="modal-person" style="color:${safeColor(ev.color)}">${esc(personName)}</div>
-      <h2 class="modal-title">${esc(ev.title)}</h2>
-      <div class="modal-date">${esc(dateStr)}</div>
-      ${ev.photo_url ? `<img class="modal-photo" src="${esc(ev.photo_url)}" alt="${esc(ev.title)}">` : ''}
-      ${ev.description ? `<p class="modal-desc">${escMultiline(ev.description)}</p>` : ''}
-      ${safeUrl(ev.url) ? `<a class="modal-url" href="${esc(safeUrl(ev.url))}" target="_blank" rel="noopener noreferrer">🔗 Meer informatie</a>` : ''}
-    `;
+    modalContent.innerHTML = eventModalHtml(ev);
     modal.hidden = false;
     modalClose.focus();
   }

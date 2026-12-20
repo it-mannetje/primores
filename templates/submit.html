@@ -84,12 +84,12 @@
     </div>
 
     <div class="field">
-      <label for="photo">Foto <span class="optional">(optioneel, max 16 MB)</span></label>
+      <label for="photo">Foto's <span class="optional">(optioneel, maximaal 6)</span></label>
       <div class="file-drop" id="fileDrop">
-        <input type="file" id="photo" name="photo" accept="image/*" class="file-input">
+        <input type="file" id="photo" name="photo" accept="image/*" multiple class="file-input">
         <div class="file-drop-inner">
           <span class="file-drop-icon">📷</span>
-          <span class="file-drop-text">Sleep een foto hierheen of <u>klik om te kiezen</u></span>
+          <span class="file-drop-text">Sleep foto's hierheen of <u>klik om te kiezen</u></span>
         </div>
         <div class="file-preview" id="filePreview" hidden></div>
       </div>
@@ -129,23 +129,39 @@ async function geocode(nameId, latId, lngId) {
   const preview = document.getElementById('filePreview');
   const drop = document.getElementById('fileDrop');
 
+  const MAX_FILES = 6;
+
+  function clearFiles() {
+    input.value = '';
+    preview.hidden = true;
+    preview.innerHTML = '';
+    document.querySelector('.file-drop-inner').style.display = '';
+  }
+
   input.addEventListener('change', function() {
-    if (this.files && this.files[0]) {
+    const files = [...(this.files || [])];
+    if (!files.length) return;
+    if (files.length > MAX_FILES) {
+      alert('Kies maximaal ' + MAX_FILES + " foto's.");
+      clearFiles();
+      return;
+    }
+    preview.innerHTML = '<div class="file-preview-grid"></div>' +
+      '<button type="button" class="file-clear" id="fileClear">✕ Alles verwijderen</button>';
+    const grid = preview.querySelector('.file-preview-grid');
+    files.forEach(file => {
       const reader = new FileReader();
       reader.onload = e => {
-        preview.innerHTML = `<img src="${e.target.result}" alt="Preview">
-          <button type="button" class="file-clear" id="fileClear">✕ Verwijderen</button>`;
-        preview.hidden = false;
-        document.querySelector('.file-drop-inner').style.display = 'none';
-        document.getElementById('fileClear').onclick = () => {
-          input.value = '';
-          preview.hidden = true;
-          preview.innerHTML = '';
-          document.querySelector('.file-drop-inner').style.display = '';
-        };
+        const img = document.createElement('img');
+        img.src = e.target.result;          // data: URL of the user's own file
+        img.alt = 'Voorbeeld';
+        grid.appendChild(img);
       };
-      reader.readAsDataURL(this.files[0]);
-    }
+      reader.readAsDataURL(file);
+    });
+    preview.hidden = false;
+    document.querySelector('.file-drop-inner').style.display = 'none';
+    document.getElementById('fileClear').onclick = clearFiles;
   });
 
   drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('drag-over'); });

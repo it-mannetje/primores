@@ -22,10 +22,20 @@ De site is gekoppeld aan GitHub (`it-mannetje/primores`, branch `master`): elke 
 gebouwd en gepubliceerd. Pull requests krijgen een deploy preview met een eigen database-branch en fotostore.
 Databasewijzigingen (`netlify/database/migrations/`) worden bij de deploy automatisch toegepast.
 
+## Functies
+
+- **Zoeken en filteren** (`/overzicht`): zoeken op titel, verhaal, plaats en naam, filteren op decennium of jaar, en op persoon.
+- **Meerdere foto's per evenement** (max. 6 per inzending, 8 per evenement). De eerste is de omslagfoto; extra foto's staan in `event_photos`. Alleen admins kunnen foto's verwijderen.
+- **Galerij** (`/galerij`): alle foto's, per persoon, met lightbox.
+- **Logboek** (Beheer → Logboek, alleen admins): wie wat wijzigde, met oud → nieuw; bij verwijderen een momentopname.
+- **Vandaag in de Canon** (home): "Op deze dag", anders "Deze maand", plus jubilea (5, 10, 15… jaar geleden).
+- **Installeren als app** (PWA): `manifest.webmanifest` + `sw.js`. Iconen opnieuw maken met `node scripts/make-icons.mjs`. Verhoog `VERSION` in `public/sw.js` als je het cachegedrag wijzigt. Beheerpagina's worden nooit gecachet.
+- **CDN-cache voor `/api/events`**: 5 minuten op de Netlify CDN, met tag `events`. Elke wijziging (inzenden, goedkeuren, bewerken, verwijderen, profielfoto) leegt die tag, dus wijzigingen zijn direct zichtbaar. Mislukt het legen, dan staat "Cache purge failed" in de functielogs en duurt het hooguit 5 minuten.
+
 ## Tests
 
 ```bash
-npm test        # formuliervalidatie, sessies/cookies en de HTML-escape-helpers
+npm test        # formulieren, sessies, filters, highlights, logboek en de service worker
 npm run typecheck
 ```
 

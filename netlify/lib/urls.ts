@@ -5,6 +5,7 @@ export const URLS: Record<string, string> = {
   overzicht: '/overzicht',
   api_events: '/api/events',
   kaart: '/kaart',
+  galerij: '/galerij',
   inzenden: '/inzenden',
   submit_primores: '/inzenden/primores',
   submit: '/inzenden/:person_name',
@@ -38,7 +39,9 @@ export function urlFor(endpoint: string, params: Record<string, unknown> = {}): 
     return encodeURIComponent(String(v));
   });
   const qs = new URLSearchParams(
-    Object.entries(rest).map(([k, v]) => [k, String(v)] as [string, string]),
+    Object.entries(rest)
+      .filter(([, v]) => v !== null && v !== undefined && v !== '')
+      .map(([k, v]) => [k, String(v)] as [string, string]),
   ).toString();
   return qs ? `${path}?${qs}` : path;
 }

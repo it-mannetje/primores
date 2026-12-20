@@ -8,13 +8,32 @@
     <p>Alle hoogtepunten van de Primores, chronologisch.</p>
   </div>
 
+  <form class="overzicht-search" method="get" action="{{ url_for('overzicht') }}" role="search">
+    {% if person_filter != 'all' %}<input type="hidden" name="persoon" value="{{ person_filter }}">{% endif %}
+    <input type="search" name="q" value="{{ q }}" maxlength="100" aria-label="Zoeken"
+           placeholder="Zoek op titel, verhaal, plaats of naam…">
+    <select name="decennium" aria-label="Decennium">
+      <option value="">Alle decennia</option>
+      {% for d in decades %}<option value="{{ d }}" {% if d == decade %}selected{% endif %}>{{ d }}–{{ d + 9 }}</option>{% endfor %}
+    </select>
+    <select name="jaar" aria-label="Jaar">
+      <option value="">Alle jaren</option>
+      {% for y in years %}<option value="{{ y }}" {% if y == year %}selected{% endif %}>{{ y }}</option>{% endfor %}
+    </select>
+    <button type="submit" class="btn-submit overzicht-search-btn">Zoeken</button>
+    {% if filtering %}<a class="overzicht-reset" href="{{ url_for('overzicht', persoon=(person_filter if person_filter != 'all' else '')) }}">✕ Wis filters</a>{% endif %}
+  </form>
+  {% if filtering %}
+  <p class="overzicht-count">{{ events | length }} resultaat{{ '' if (events | length) == 1 else 'en' }}</p>
+  {% endif %}
+
   <div class="overzicht-filters">
-    <a href="{{ url_for('overzicht', persoon='all') }}"
+    <a href="{{ url_for('overzicht', persoon='all', q=q, decennium=decade, jaar=year) }}"
        class="filter-pill {% if person_filter == 'all' %}active{% endif %}">Iedereen</a>
-    <a href="{{ url_for('overzicht', persoon='primores') }}"
+    <a href="{{ url_for('overzicht', persoon='primores', q=q, decennium=decade, jaar=year) }}"
        class="filter-pill filter-pill--primores {% if person_filter == 'primores' %}active{% endif %}">Primores</a>
     {% for m in members %}
-    <a href="{{ url_for('overzicht', persoon=m.name) }}"
+    <a href="{{ url_for('overzicht', persoon=m.name, q=q, decennium=decade, jaar=year) }}"
        class="filter-pill {% if person_filter == m.name %}active{% endif %}"
        style="--mc: {{ m.color }}">
       <span class="pill-avatar">
@@ -24,7 +43,7 @@
     {% endfor %}
   </div>
 
-  {% if events %}
+  {% if events | length %}
   <div class="card-grid">
     {% for e in events %}
     {% set color = '#c9a227' %}
@@ -32,7 +51,7 @@
       {% set member = member_by_name(e.person_name) %}
       {% if member %}{% set color = member.color %}{% endif %}
     {% endif %}
-    <article class="event-card-big" style="--mc: {{ color }}"
+    <article class="event-card-big" id="event-{{ e.id }}" style="--mc: {{ color }}"
              onclick="openEventModal({{ e.id }})">
       {% set pname = e.person_name or 'Primores' %}
       <div class="ecb-corner-avatar" style="--mc: {{ color }}">
@@ -72,7 +91,7 @@
   </div>
   {% else %}
   <div class="empty-state">
-    <p>Nog geen bijdragen voor deze selectie.</p>
+    <p>{% if filtering %}Geen resultaten voor deze zoekopdracht.{% else %}Nog geen bijdragen voor deze selectie.{% endif %}</p>
   </div>
   {% endif %}
 </div>
@@ -98,20 +117,10 @@ function openEventModal(id) {
   });
 }
 
-function showModal(e) {
-  const months = ['januari','februari','maart','april','mei','juni','juli','augustus','september','oktober','november','december'];
-  let dateStr = '' + e.date_year;
-  if (e.date_month) dateStr = months[e.date_month - 1] + ' ' + dateStr;
-  if (e.date_day)   dateStr = e.date_day + ' ' + dateStr;
+bindEventModal(document.getElementById('modalContent'));
 
-  document.getElementById('modalContent').innerHTML = `
-    <div class="modal-person" style="color:${safeColor(e.color)}">${esc(e.person_name)}</div>
-    <h2 class="modal-title">${esc(e.title)}</h2>
-    <div class="modal-date">${e.location_name ? `📍 ${esc(e.location_name)} &nbsp;·&nbsp; ` : ''}${esc(dateStr)}</div>
-    ${e.photo_url ? `<img class="modal-photo" src="${esc(e.photo_url)}" alt="${esc(e.title)}">` : ''}
-    ${e.description ? `<p class="modal-desc">${escMultiline(e.description)}</p>` : ''}
-    ${safeUrl(e.url) ? `<a class="modal-url" href="${esc(safeUrl(e.url))}" target="_blank" rel="noopener noreferrer">🔗 Meer informatie</a>` : ''}
-  `;
+function showModal(e) {
+  document.getElementById('modalContent').innerHTML = eventModalHtml(e);
   const modal = document.getElementById('eventModal');
   modal.hidden = false;
   modal.addEventListener('click', function handler(ev) {

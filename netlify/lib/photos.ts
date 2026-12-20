@@ -69,14 +69,34 @@ const storedExt = (name: string) => {
   return ext === 'heic' || ext === 'heif' ? 'jpg' : ext;
 };
 
-/** Event photo: auto-rotate from EXIF, fit within 1200x900. Returns the stored filename. */
-export async function saveEventPhoto(ctx: Context, file: FormDataEntryValue | null): Promise<string | null> {
-  if (!validUpload(file)) return null;
-  const ext = storedExt(file.name);
-  const out = await processImage(file, ext, { width: 1200, height: 900, fit: 'inside', withoutEnlargement: true }, 85);
-  const filename = `${randomUUID().replace(/-/g, '')}.${ext}`;
-  await store(ctx, filename, out);
-  return filename;
+/** At most this many photos per upload, and per event in total. */
+export const MAX_NEW_PHOTOS = 6;
+export const MAX_PHOTOS_PER_EVENT = 8;
+
+/**
+ * Event photos: auto-rotate from EXIF, fit within 1200x900. Accepts every file of a multi-file input
+ * (empty "no file chosen" entries are skipped) and returns the stored filenames in upload order.
+ * If any file is unusable nothing is kept: files already stored by this call are removed again.
+ */
+export async function saveEventPhotos(ctx: Context, entries: FormDataEntryValue[]): Promise<string[]> {
+  const files = entries.filter((f) => validUpload(f)) as File[]; // throws PhotoError for bad types
+  if (files.length > MAX_NEW_PHOTOS) {
+    throw new PhotoError(`Je kunt maximaal ${MAX_NEW_PHOTOS} foto's tegelijk uploaden.`);
+  }
+  const stored: string[] = [];
+  try {
+    for (const file of files) {
+      const ext = storedExt(file.name);
+      const out = await processImage(file, ext, { width: 1200, height: 900, fit: 'inside', withoutEnlargement: true }, 85);
+      const filename = `${randomUUID().replace(/-/g, '')}.${ext}`;
+      await store(ctx, filename, out);
+      stored.push(filename);
+    }
+  } catch (err) {
+    await Promise.all(stored.map((f) => deletePhoto(ctx, f)));
+    throw err;
+  }
+  return stored;
 }
 
 /** Profile photo: square centre-crop, 300x300. */

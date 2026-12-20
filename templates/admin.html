@@ -26,17 +26,18 @@
     <button class="admin-tab" data-tab="approved">Goedgekeurde bijdragen</button>
     <button class="admin-tab" data-tab="pending">
       Wachtend op goedkeuring
-      {% if pending %}<span class="badge">{{ pending | length }}</span>{% endif %}
+      {% if pending | length %}<span class="badge">{{ pending | length }}</span>{% endif %}
     </button>
     <button class="admin-tab" data-tab="profiles">Profielfotos</button>
     {% if current_user and current_user.role == 'admin' %}
     <button class="admin-tab" data-tab="users">Gebruikers</button>
+    <button class="admin-tab" data-tab="log">Logboek</button>
     {% endif %}
   </div>
 
   <!-- ── Tab: Pending ──────────────────────────────────── -->
   <div class="admin-panel" id="tab-pending" hidden>
-    {% if pending %}
+    {% if pending | length %}
     <div class="admin-cards">
       {% for e in pending %}
       {% set m = member_by_name(e.person_name) %}
@@ -52,9 +53,11 @@
         </div>
         <h3 class="admin-card-title">{{ e.title }}</h3>
         {% if e.description %}<p class="admin-card-desc">{{ e.description | truncate(180) }}</p>{% endif %}
-        {% if e.photo_filename %}
-        <img class="admin-card-photo"
-             src="{{ url_for('uploaded_file', filename=e.photo_filename) }}" alt="">
+        {% set phs = photos_by_event[e.id] %}
+        {% if phs | length %}
+        <div class="admin-card-photos">
+          {% for ph in phs %}<img class="admin-card-photo" src="{{ ph.url }}" alt="">{% endfor %}
+        </div>
         {% endif %}
         <div class="admin-card-actions">
           {% if current_user and current_user.role in ['admin', 'superuser'] %}
@@ -109,7 +112,7 @@
     {% endif %}
 
     <h2 class="admin-section-title" style="margin-top:2.5rem">Bestaande Primores evenementen</h2>
-    {% if primores_events %}
+    {% if primores_events | length %}
     <div class="admin-cards">
       {% for e in primores_events %}
       <div class="admin-card admin-card--primores">
@@ -120,9 +123,11 @@
         </div>
         <h3 class="admin-card-title">{{ e.title }}</h3>
         {% if e.description %}<p class="admin-card-desc">{{ e.description | truncate(180) }}</p>{% endif %}
-        {% if e.photo_filename %}
-        <img class="admin-card-photo"
-             src="{{ url_for('uploaded_file', filename=e.photo_filename) }}" alt="">
+        {% set phs = photos_by_event[e.id] %}
+        {% if phs | length %}
+        <div class="admin-card-photos">
+          {% for ph in phs %}<img class="admin-card-photo" src="{{ ph.url }}" alt="">{% endfor %}
+        </div>
         {% endif %}
         <div class="admin-card-actions">
           {% if current_user and current_user.role in ['admin', 'superuser'] %}
@@ -176,8 +181,22 @@
               <textarea name="description" rows="4">{{ e.description or '' }}</textarea>
             </div>
             <div class="field">
-              <label>Nieuwe foto <span class="optional">(optioneel)</span></label>
-              <input type="file" name="photo" accept="image/*">
+              <label>Foto's <span class="optional">(maximaal 8 per evenement)</span></label>
+              {% set phs = photos_by_event[e.id] %}
+              {% if phs | length %}
+              <div class="edit-photos">
+                {% for ph in phs %}
+                <label class="edit-photo">
+                  <img src="{{ ph.url }}" alt="">
+                  {% if current_user and current_user.role == 'admin' %}
+                  <span class="edit-photo-remove"><input type="checkbox" name="remove_photo" value="{{ ph.filename }}"> verwijderen</span>
+                  {% endif %}
+                </label>
+                {% endfor %}
+              </div>
+              {% endif %}
+              <input type="file" name="photo" accept="image/*" multiple>
+              <small class="field-hint">Nieuwe foto's worden toegevoegd.{% if not (current_user and current_user.role == 'admin') %} Alleen een beheerder kan foto's verwijderen.{% endif %}</small>
             </div>
             <div class="field">
               <label>Locatie <span class="optional">(optioneel — voor de kaart)</span></label>
@@ -213,7 +232,7 @@
 
   <!-- ── Tab: Goedgekeurde bijdragen ───────────────────── -->
   <div class="admin-panel" id="tab-approved" hidden>
-    {% if approved_events %}
+    {% if approved_events | length %}
     <div class="admin-cards">
       {% for e in approved_events %}
       {% set m = member_by_name(e.person_name) %}
@@ -229,9 +248,11 @@
         </div>
         <h3 class="admin-card-title">{{ e.title }}</h3>
         {% if e.description %}<p class="admin-card-desc">{{ e.description | truncate(180) }}</p>{% endif %}
-        {% if e.photo_filename %}
-        <img class="admin-card-photo"
-             src="{{ url_for('uploaded_file', filename=e.photo_filename) }}" alt="">
+        {% set phs = photos_by_event[e.id] %}
+        {% if phs | length %}
+        <div class="admin-card-photos">
+          {% for ph in phs %}<img class="admin-card-photo" src="{{ ph.url }}" alt="">{% endfor %}
+        </div>
         {% endif %}
         <div class="admin-card-actions">
           {% if current_user and current_user.role in ['admin', 'superuser'] %}
@@ -285,8 +306,22 @@
               <textarea name="description" rows="4">{{ e.description or '' }}</textarea>
             </div>
             <div class="field">
-              <label>Nieuwe foto <span class="optional">(optioneel)</span></label>
-              <input type="file" name="photo" accept="image/*">
+              <label>Foto's <span class="optional">(maximaal 8 per evenement)</span></label>
+              {% set phs = photos_by_event[e.id] %}
+              {% if phs | length %}
+              <div class="edit-photos">
+                {% for ph in phs %}
+                <label class="edit-photo">
+                  <img src="{{ ph.url }}" alt="">
+                  {% if current_user and current_user.role == 'admin' %}
+                  <span class="edit-photo-remove"><input type="checkbox" name="remove_photo" value="{{ ph.filename }}"> verwijderen</span>
+                  {% endif %}
+                </label>
+                {% endfor %}
+              </div>
+              {% endif %}
+              <input type="file" name="photo" accept="image/*" multiple>
+              <small class="field-hint">Nieuwe foto's worden toegevoegd.{% if not (current_user and current_user.role == 'admin') %} Alleen een beheerder kan foto's verwijderen.{% endif %}</small>
             </div>
             <div class="field">
               <label>Locatie <span class="optional">(optioneel — voor de kaart)</span></label>
@@ -357,6 +392,62 @@
   </div>
 
   <!-- ── Tab: Gebruikers (admin only) ──────────────────── -->
+
+  <!-- ── Tab: Audit log (admin only) ────────────────────── -->
+  {% if current_user and current_user.role == 'admin' %}
+  <div class="admin-panel" id="tab-log" hidden>
+    <h2 class="admin-section-title">Logboek</h2>
+    <p class="admin-section-sub">Wie heeft wat gewijzigd, en wanneer. {{ audit_total }} regel{{ '' if audit_total == 1 else 's' }}.</p>
+    {% if audit_rows | length %}
+    <div class="users-table-wrap">
+      <table class="users-table audit-table">
+        <thead><tr><th>Wanneer</th><th>Wie</th><th>Actie</th><th>Wat</th></tr></thead>
+        <tbody>
+        {% for r in audit_rows %}
+          <tr>
+            <td class="audit-when">{{ r.at_text }}</td>
+            <td>{{ r.actor }}</td>
+            <td><span class="audit-action audit-action--{{ r.action.split('.')[-1] }}">{{ action_labels[r.action] or r.action }}</span></td>
+            <td>
+              {{ r.summary }}
+              {% if r.details and r.details.changes %}
+              <details class="audit-details">
+                <summary>Wijzigingen</summary>
+                <ul>
+                {% for field, pair in r.details.changes | dictsort %}
+                  <li><strong>{{ field_labels[field] or field }}:</strong> <span class="audit-old">{{ pair[0] }}</span> → <span class="audit-new">{{ pair[1] }}</span></li>
+                {% endfor %}
+                </ul>
+              </details>
+              {% elif r.details and r.details.snapshot %}
+              <details class="audit-details">
+                <summary>Gegevens van het verwijderde item</summary>
+                <ul>
+                {% for field, value in r.details.snapshot | dictsort %}
+                  {% if value %}<li><strong>{{ field }}:</strong> {{ value }}</li>{% endif %}
+                {% endfor %}
+                </ul>
+              </details>
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if audit_pages > 1 %}
+    <div class="audit-pager">
+      {% if audit_page > 1 %}<a class="btn-outline btn--small" href="{{ url_for('admin', tab='log', lp=audit_page - 1) }}">← Nieuwer</a>{% endif %}
+      <span>Pagina {{ audit_page }} van {{ audit_pages }}</span>
+      {% if audit_page < audit_pages %}<a class="btn-outline btn--small" href="{{ url_for('admin', tab='log', lp=audit_page + 1) }}">Ouder →</a>{% endif %}
+    </div>
+    {% endif %}
+    {% else %}
+    <p class="admin-empty">Nog niets gelogd.</p>
+    {% endif %}
+  </div>
+  {% endif %}
+
   {% if current_user and current_user.role == 'admin' %}
   <div class="admin-panel" id="tab-users" hidden>
     <h2 class="admin-section-title">Gebruikers beheren</h2>
