@@ -119,6 +119,7 @@ async function insertEvent(f: EventFields, person: string | null, photos: string
 /** Saves the uploaded photos, inserts the event, and removes the photos again if the insert fails. */
 async function createEvent(rc: Rc, f: EventFields, person: string | null, files: FormDataEntryValue[], approved: boolean) {
   const photos = await saveEventPhotos(rc.nf, files);
+  if (!photos.length) throw new PhotoError('Voeg minstens één foto toe.');
   try {
     return { id: await insertEvent(f, person, photos, approved), photos };
   } catch (err) {

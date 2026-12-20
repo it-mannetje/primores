@@ -22,7 +22,7 @@
     </div>
   {% endmacro %}
   <details class="highlights" open>
-    <summary>✨ Vandaag in de Canon</summary>
+    <summary>Hoogtepunten Canon</summary>
     {% if hl.on_this_day | length %}
     <h2 class="hl-heading">Op deze dag <span>— {{ hl.today.day }} {{ month_names[hl.today.month - 1] }}</span></h2>
     {{ hl_cards(hl.on_this_day) }}
