@@ -16,6 +16,12 @@ npx netlify database migrations apply   # eerste keer: maakt de lokale tabellen 
 Met `MAIL_DEBUG=1` verschijnt de inloglink in de terminal in plaats van een e-mail.
 Na elke wijziging in `templates/` opnieuw `npm run build` draaien (dat doet `npm run dev` al bij het starten).
 
+## Deployen
+
+De site is gekoppeld aan GitHub (`it-mannetje/primores`, branch `master`): elke push naar `master` wordt automatisch
+gebouwd en gepubliceerd. Pull requests krijgen een deploy preview met een eigen database-branch en fotostore.
+Databasewijzigingen (`netlify/database/migrations/`) worden bij de deploy automatisch toegepast.
+
 ## Tests
 
 ```bash
