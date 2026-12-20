@@ -1089,8 +1089,8 @@ a   { color: inherit; text-decoration: none; }
 
 .location-coords input { flex: 1; min-width: 0; }
 
-form-group { border: 1.5px solid var(--border); border-radius: var(--radius); padding: 1rem 1.25rem; }
-form-group legend {
+.form-group { border: 1.5px solid var(--border); border-radius: var(--radius); padding: 1rem 1.25rem; min-width: 0; }
+.form-group legend {
   font-size: .8rem;
   font-weight: 700;
   color: var(--navy);
@@ -1741,3 +1741,78 @@ form-group legend {
 .filter-status-reset:hover { text-decoration: underline; }
 .tl-filter-status[hidden] { display: none; }
 @media (max-width: 700px) { .filter-status-hint { display: none; } }
+
+/* ═══════════════════════════════════════════════════════
+   Mobiel: aanraakdoelen, formulieren, galerij, kaart, beheer
+   ═══════════════════════════════════════════════════════ */
+
+/* Het attribuut [hidden] moet altijd winnen, ook van een display:flex (bv. de bewerkformulieren in Beheer). */
+[hidden] { display: none !important; }
+
+@media (max-width: 700px) {
+  /* iOS zoomt in op velden kleiner dan 16px: dat willen we niet */
+  input:not([type=checkbox]):not([type=radio]):not([type=file]), select, textarea,
+  .field input, .field select, .field textarea { font-size: 16px; }
+  .form-group { padding: .9rem .9rem 1rem; }
+
+  /* Kies-een-persoon op de bijdragepagina: één rij om door te schuiven */
+  .submit-nav { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; margin-right: -.9rem; padding-right: .9rem; }
+  .submit-nav::-webkit-scrollbar { display: none; }
+  .submit-nav-link { flex: 0 0 auto; }
+
+  /* Aanraakdoelen van minstens ~40px */
+  .nav-link          { padding: .75rem .35rem; }
+  .btn-zoom          { width: 40px; height: 40px; }
+  .filter-pill       { min-height: 40px; padding: .35rem 1rem; }
+  .submit-nav-link   { padding: .55rem .85rem; }
+  .highlights > summary { padding: .6rem 0; }
+  .btn-outline, .btn--small { min-height: 40px; }
+  .admin-tab         { padding: .65rem .8rem; }
+  .modal-close       { width: 40px; height: 40px; }
+  .modal-thumb       { width: 56px; height: 56px; }
+
+  /* Personen-filters: één rij die je opzij kunt schuiven in plaats van 5 regels */
+  .overzicht-filters {
+    flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch;
+    margin-right: -.9rem; padding-right: .9rem; padding-bottom: .25rem; scrollbar-width: none;
+  }
+  .overzicht-filters::-webkit-scrollbar { display: none; }
+  .overzicht-filters .filter-pill { flex: 0 0 auto; }
+
+  /* Zoekformulier: zoekveld op de volle breedte, knoppen eronder */
+  .overzicht-search input[type=search] { flex: 1 1 100%; }
+  .overzicht-search select { flex: 1 1 40%; }
+  .overzicht-search .overzicht-search-btn { flex: 1 1 100%; min-height: 44px; }
+
+  /* Galerij: twee kolommen, bijschrift altijd leesbaar */
+  .gallery-grid { grid-template-columns: repeat(2, 1fr); gap: .5rem; }
+  .gallery-caption { font-size: .72rem; padding-top: 1rem; }
+  .lb-img { max-width: 100vw; max-height: 70vh; border-radius: 0; }
+  .lb-nav { width: 3rem; height: 3rem; }
+
+  /* Kaart: eerst de kaart, daaronder zoeken en de lijst */
+  .kaart-wrap    { display: flex; flex-direction: column; }
+  #map           { order: 1; height: 50vh; min-height: 300px; flex: none; }
+  .kaart-sidebar { order: 2; height: auto; max-height: none; border-top: 2px solid var(--border); }
+  .kaart-list    { max-height: 40vh; }
+  .kaart-item    { padding: .75rem 1rem; }
+  .kaart-filter-btn { padding: .45rem .9rem; font-size: .8rem; }
+
+  /* Beheer: kop breekt netjes af (Uitloggen viel buiten beeld) */
+  .admin-topbar { flex-wrap: wrap; gap: .5rem; }
+  .admin-topbar-user { flex-wrap: wrap; gap: .5rem; }
+  .admin-toolbar { gap: .5rem; }
+  .admin-sort { flex: 1 1 100%; }
+  .audit-table { display: block; overflow-x: auto; }
+
+  /* Highlights: kaarten breder zodat tekst niet wordt afgekapt */
+  .hl-card { flex-basis: 78vw; }
+
+  /* Footer en installatieknop */
+  .site-footer { padding-bottom: 1.5rem; }
+  .install-btn { min-height: 40px; margin: .4rem 0 0; }
+
+  /* Bijdrageformulier: de dropzone zegt "tik" in plaats van "sleep" */
+  .file-drop-text .drag-only { display: none; }
+}
+@media (min-width: 701px) { .file-drop-text .tap-only { display: none; } }
