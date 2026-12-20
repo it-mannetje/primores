@@ -156,6 +156,7 @@ route('GET', 'overzicht', 'public', async (rc) => {
 });
 
 route('GET', 'api_events', 'public', async () => {
+  const avatars = await memberPhotos();
   const rows = normEvents(
     await db.sql`SELECT * FROM events WHERE (approved AND NOT is_primores) OR is_primores
       ORDER BY date_year, COALESCE(date_month,0), COALESCE(date_day,0)`,
@@ -170,6 +171,7 @@ route('GET', 'api_events', 'public', async () => {
     title: e.title,
     description: e.description || '',
     photo_url: e.photo_filename ? urlFor('uploaded_file', { filename: e.photo_filename }) : null,
+    avatar_url: (e.person_name && avatars[e.person_name]) || null,
     color: (e.person_name && memberByName(e.person_name)?.color) || '#B91C1C',
     location_name: e.location_name,
     location_lat: e.location_lat,
@@ -177,6 +179,25 @@ route('GET', 'api_events', 'public', async () => {
     url: e.url,
   }));
   return Response.json(result);
+});
+
+const PRIMORES_MEMBER = { name: 'Primores', color: '#B91C1C' };
+
+route('GET', 'submit_primores', 'public', (rc) => page(rc, 'submit.html', { member: PRIMORES_MEMBER }));
+route('POST', 'submit_primores', 'public', async (rc) => {
+  const form = await formOf(rc);
+  const { fields: f, errors } = parseEventForm(form);
+  if (errors.length) {
+    errors.forEach((e) => rc.state.flash(e, 'error'));
+    return page(rc, 'submit.html', { member: PRIMORES_MEMBER });
+  }
+  const photo = await saveEventPhoto(rc.nf, form.get('photo'));
+  await db.sql`INSERT INTO events (person_name, date_year, date_month, date_day, title, description,
+      photo_filename, approved, is_primores, location_name, location_lat, location_lng, url)
+    VALUES (NULL, ${f.date_year}, ${f.date_month}, ${f.date_day}, ${f.title}, ${f.description},
+      ${photo}, TRUE, TRUE, ${f.location_name}, ${f.location_lat}, ${f.location_lng}, ${f.url})`;
+  rc.state.flash('Primores evenement toegevoegd!');
+  return redirect(urlFor('submit_primores'));
 });
 
 const submitGet: Handler = async (rc) => {
@@ -322,8 +343,11 @@ async function editEvent(rc: Rc, tab: string, okMessage: string): Promise<Respon
     errors.forEach((e) => rc.state.flash(e, 'error'));
     return toAdmin(tab);
   }
-  const [old] = (await db.sql`SELECT photo_filename FROM events WHERE id = ${id}`) as {
+  const [old] = (await db.sql`SELECT photo_filename, person_name, is_primores, approved FROM events WHERE id = ${id}`) as {
     photo_filename: string | null;
+    person_name: string | null;
+    is_primores: boolean;
+    approved: boolean;
   }[];
   if (!old) return notFound('Evenement niet gevonden');
   let photo = old.photo_filename;
@@ -332,9 +356,24 @@ async function editEvent(rc: Rc, tab: string, okMessage: string): Promise<Respon
     await deletePhoto(rc.nf, photo);
     photo = newPhoto;
   }
+  // Optional re-assignment: 'primores' = general Primores event, or a member name.
+  const assignedTo = String(form.get('assigned_to') ?? '').trim();
+  let personName = old.person_name;
+  let isPrimores = old.is_primores;
+  let approved = old.approved;
+  if (assignedTo === 'primores' || (tab === 'primores' && !(assignedTo && memberByName(assignedTo)))) {
+    personName = null;
+    isPrimores = true;
+    approved = true;
+  } else if (assignedTo && memberByName(assignedTo)) {
+    personName = assignedTo;
+    isPrimores = false;
+    approved = true;
+  }
   await db.sql`UPDATE events SET date_year=${f.date_year}, date_month=${f.date_month}, date_day=${f.date_day},
       title=${f.title}, description=${f.description}, photo_filename=${photo},
-      location_name=${f.location_name}, location_lat=${f.location_lat}, location_lng=${f.location_lng}, url=${f.url}
+      location_name=${f.location_name}, location_lat=${f.location_lat}, location_lng=${f.location_lng}, url=${f.url},
+      person_name=${personName}, is_primores=${isPrimores}, approved=${approved}
     WHERE id = ${id}`;
   rc.state.flash(okMessage);
   return toAdmin(tab);

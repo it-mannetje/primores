@@ -6,6 +6,7 @@ export const URLS: Record<string, string> = {
   api_events: '/api/events',
   kaart: '/kaart',
   inzenden: '/inzenden',
+  submit_primores: '/inzenden/primores',
   submit: '/inzenden/:person_name',
   uploaded_file: '/uploads/:filename',
   admin_login: '/admin/login',
